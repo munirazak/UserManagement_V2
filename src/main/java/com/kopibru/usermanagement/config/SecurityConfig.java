@@ -30,8 +30,11 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Public within the private network only after InternalApiKeyFilter.
+                        // SUPER_ADMIN for list-borrowers is enforced on IndexShelf.
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/borrowers").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/borrowers").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/borrowers/{libraryId}").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
