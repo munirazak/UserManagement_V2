@@ -25,3 +25,5 @@ services:
       JWT_SECRET: ${JWT_SECRET:-indexShelf-jwt-secret-key-32chars-min}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
       SCHEMA_BOOTSTRAP_ENABLED: ${SCHEMA_BOOTSTRAP_ENABLED:-true}
+      # Must match IndexShelf usermanagement.internal-api-key / INTERNAL_API_KEY
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-indexShelf-to-usermanagement-internal-key-change-me}

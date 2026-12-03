@@ -7,14 +7,16 @@ Spring Boot service that owns borrowers and authentication (`borrowers`, `borrow
 **Database:** `book_catalogue` (shared with BookManagement)  
 **JWT:** same `JWT_SECRET` as IndexShelf so tokens issued here can be validated there
 
-IndexShelf can still **register** a borrower by calling this service. Only UserManagement can **list** borrowers.
+IndexShelf is the public edge for borrower flows. UserManagement `/api/**` requires header
+`X-Internal-Api-Key` (env `INTERNAL_API_KEY`). Clients should list borrowers via IndexShelf
+(`GET /api/borrowers`, `SUPER_ADMIN` JWT), not by calling this service directly.
 
 ## Run
 
 ### Option A — Local (Maven)
 
 ```bash
-# Dev profile (default) — requires local PostgreSQL
+# Dev profile (default) — set NEON_HOST / DB_PASSWORD in the environment first
 mvn spring-boot:run
 
 # Prod profile
@@ -79,6 +81,7 @@ On Cloud Run, configure:
 - `SPRING_PROFILES_ACTIVE=prod`
 - `NEON_HOST` / `DB_USERNAME` / `DB_PASSWORD` (from Secret Manager)
 - `JWT_SECRET` — same value as IndexShelf
+- `INTERNAL_API_KEY` — shared with IndexShelf `USERMANAGEMENT_INTERNAL_API_KEY` (`X-Internal-Api-Key`)
 - Optional SUPER_ADMIN bootstrap secrets (see below)
 
 Do **not** put Neon host or password in committed properties files.
@@ -165,11 +168,13 @@ curl -X POST http://localhost:8082/api/auth/login \
 
 Response includes `token`, `libraryId`, `username`, and `role`.
 
-### List borrowers (JWT required)
+### List borrowers (internal — IndexShelf only)
+
+Requires `X-Internal-Api-Key`. Prefer IndexShelf `GET http://localhost:8080/api/borrowers` with a `SUPER_ADMIN` JWT.
 
 ```bash
 curl http://localhost:8082/api/borrowers \
-  -H "Authorization: Bearer <token>"
+  -H "X-Internal-Api-Key: $INTERNAL_API_KEY"
 ```
 
 ## Tests
