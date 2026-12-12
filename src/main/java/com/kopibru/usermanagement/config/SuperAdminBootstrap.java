@@ -2,7 +2,7 @@ package com.kopibru.usermanagement.config;
 
 import com.kopibru.usermanagement.model.Borrower;
 import com.kopibru.usermanagement.model.BorrowerCredentials;
-import com.kopibru.usermanagement.model.BorrowerRole;
+import com.kopibru.usermanagement.model.UserRole;
 import com.kopibru.usermanagement.repository.BorrowerCredentialsRepository;
 import com.kopibru.usermanagement.repository.BorrowerRepository;
 import org.slf4j.Logger;
@@ -47,7 +47,7 @@ public class SuperAdminBootstrap implements ApplicationRunner {
             return;
         }
 
-        if (borrowerRepository.existsByRole(BorrowerRole.SUPER_ADMIN)) {
+        if (borrowerRepository.existsByRole(UserRole.SUPER_ADMIN)) {
             log.info("SUPER_ADMIN already present — skipping one-time bootstrap");
             return;
         }
@@ -72,7 +72,7 @@ public class SuperAdminBootstrap implements ApplicationRunner {
                 libraryId,
                 properties.getName(),
                 properties.getEmail(),
-                BorrowerRole.SUPER_ADMIN);
+                UserRole.SUPER_ADMIN);
         Borrower saved = borrowerRepository.save(admin);
 
         BorrowerCredentials credentials = new BorrowerCredentials(

@@ -139,7 +139,7 @@ public class SchemaBootstrap implements ApplicationListener<ApplicationEnvironme
                 stmt.execute(sql);
             }
             migrateCredentialsFkToBorrowerId(conn, stmt);
-            migrateEnsureBorrowerRole(conn, stmt);
+            migrateEnsureUserRole(conn, stmt);
         }
     }
 
@@ -147,7 +147,7 @@ public class SchemaBootstrap implements ApplicationListener<ApplicationEnvironme
      * Existing borrowers tables created before role was added need the column.
      * {@code CREATE TABLE IF NOT EXISTS} does not alter existing tables.
      */
-    private void migrateEnsureBorrowerRole(Connection conn, Statement stmt) throws Exception {
+    private void migrateEnsureUserRole(Connection conn, Statement stmt) throws Exception {
         if (!tableExists(conn, "borrowers")) {
             return;
         }

@@ -6,7 +6,7 @@ import com.kopibru.usermanagement.exception.ForbiddenRoleException;
 import com.kopibru.usermanagement.exception.ResourceNotFoundException;
 import com.kopibru.usermanagement.model.Borrower;
 import com.kopibru.usermanagement.model.BorrowerCredentials;
-import com.kopibru.usermanagement.model.BorrowerRole;
+import com.kopibru.usermanagement.model.UserRole;
 import com.kopibru.usermanagement.repository.BorrowerCredentialsRepository;
 import com.kopibru.usermanagement.repository.BorrowerRepository;
 import org.slf4j.Logger;
@@ -46,8 +46,8 @@ public class BorrowerService {
                     "Username '" + request.getUsername() + "' is already taken");
         }
 
-        BorrowerRole role = request.getRole() != null ? request.getRole() : BorrowerRole.BORROWER;
-        if (role == BorrowerRole.SUPER_ADMIN) {
+        UserRole role = request.getRole() != null ? request.getRole() : UserRole.BORROWER;
+        if (role == UserRole.SUPER_ADMIN) {
             throw new ForbiddenRoleException(
                     "SUPER_ADMIN can only be created by one-time bootstrap, not via registration");
         }

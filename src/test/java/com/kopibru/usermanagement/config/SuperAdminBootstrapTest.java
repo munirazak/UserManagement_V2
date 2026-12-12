@@ -2,7 +2,7 @@ package com.kopibru.usermanagement.config;
 
 import com.kopibru.usermanagement.model.Borrower;
 import com.kopibru.usermanagement.model.BorrowerCredentials;
-import com.kopibru.usermanagement.model.BorrowerRole;
+import com.kopibru.usermanagement.model.UserRole;
 import com.kopibru.usermanagement.repository.BorrowerCredentialsRepository;
 import com.kopibru.usermanagement.repository.BorrowerRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +44,7 @@ class SuperAdminBootstrapTest {
 
     @Test
     void run_createsSuperAdminWhenMissing() {
-        when(borrowerRepository.existsByRole(BorrowerRole.SUPER_ADMIN)).thenReturn(false);
+        when(borrowerRepository.existsByRole(UserRole.SUPER_ADMIN)).thenReturn(false);
         when(borrowerRepository.existsByLibraryId("MASTER_ADMIN")).thenReturn(false);
         when(borrowerCredentialsRepository.existsByUsername("MASTER_ADMIN")).thenReturn(false);
         when(passwordEncoder.encode("superadmin")).thenReturn("hashed");
@@ -62,7 +62,7 @@ class SuperAdminBootstrapTest {
         assertThat(saved.getLibraryId()).isEqualTo("MASTER_ADMIN");
         assertThat(saved.getName()).isEqualTo("MASTER_ADMIN");
         assertThat(saved.getEmail()).isEqualTo("superadmin@example.com");
-        assertThat(saved.getRole()).isEqualTo(BorrowerRole.SUPER_ADMIN);
+        assertThat(saved.getRole()).isEqualTo(UserRole.SUPER_ADMIN);
 
         ArgumentCaptor<BorrowerCredentials> credentialsCaptor =
                 ArgumentCaptor.forClass(BorrowerCredentials.class);
@@ -73,7 +73,7 @@ class SuperAdminBootstrapTest {
 
     @Test
     void run_skipsWhenSuperAdminAlreadyExists() {
-        when(borrowerRepository.existsByRole(BorrowerRole.SUPER_ADMIN)).thenReturn(true);
+        when(borrowerRepository.existsByRole(UserRole.SUPER_ADMIN)).thenReturn(true);
 
         bootstrap.run(new DefaultApplicationArguments());
 
@@ -99,7 +99,7 @@ class SuperAdminBootstrapTest {
         properties.setPassword("from-secret");
         properties.setEmail("admin@corp.example");
 
-        when(borrowerRepository.existsByRole(BorrowerRole.SUPER_ADMIN)).thenReturn(false);
+        when(borrowerRepository.existsByRole(UserRole.SUPER_ADMIN)).thenReturn(false);
         when(borrowerRepository.existsByLibraryId("SA-LIB")).thenReturn(false);
         when(borrowerCredentialsRepository.existsByUsername("custom_admin")).thenReturn(false);
         when(passwordEncoder.encode("from-secret")).thenReturn("hashed-secret");

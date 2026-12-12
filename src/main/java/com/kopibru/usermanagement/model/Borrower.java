@@ -37,20 +37,20 @@ public class Borrower {
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 50)
-    private BorrowerRole role = BorrowerRole.BORROWER;
+    private UserRole role = UserRole.BORROWER;
 
     public Borrower() {
     }
 
     public Borrower(String libraryId, String name, String email) {
-        this(libraryId, name, email, BorrowerRole.BORROWER);
+        this(libraryId, name, email, UserRole.BORROWER);
     }
 
-    public Borrower(String libraryId, String name, String email, BorrowerRole role) {
+    public Borrower(String libraryId, String name, String email, UserRole role) {
         this.libraryId = libraryId;
         this.name = name;
         this.email = email;
-        this.role = role != null ? role : BorrowerRole.BORROWER;
+        this.role = role != null ? role : UserRole.BORROWER;
     }
 
     public Long getId() {
@@ -85,11 +85,11 @@ public class Borrower {
         this.email = email;
     }
 
-    public BorrowerRole getRole() {
+    public UserRole getRole() {
         return role;
     }
 
-    public void setRole(BorrowerRole role) {
-        this.role = role != null ? role : BorrowerRole.BORROWER;
+    public void setRole(UserRole role) {
+        this.role = role != null ? role : UserRole.BORROWER;
     }
 }
