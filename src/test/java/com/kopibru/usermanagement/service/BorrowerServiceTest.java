@@ -6,7 +6,7 @@ import com.kopibru.usermanagement.exception.ForbiddenRoleException;
 import com.kopibru.usermanagement.exception.ResourceNotFoundException;
 import com.kopibru.usermanagement.model.Borrower;
 import com.kopibru.usermanagement.model.BorrowerCredentials;
-import com.kopibru.usermanagement.model.BorrowerRole;
+import com.kopibru.usermanagement.model.UserRole;
 import com.kopibru.usermanagement.repository.BorrowerCredentialsRepository;
 import com.kopibru.usermanagement.repository.BorrowerRepository;
 import org.junit.jupiter.api.Test;
@@ -62,7 +62,7 @@ class BorrowerServiceTest {
 
         ArgumentCaptor<Borrower> borrowerCaptor = ArgumentCaptor.forClass(Borrower.class);
         verify(borrowerRepository).save(borrowerCaptor.capture());
-        assertThat(borrowerCaptor.getValue().getRole()).isEqualTo(BorrowerRole.BORROWER);
+        assertThat(borrowerCaptor.getValue().getRole()).isEqualTo(UserRole.BORROWER);
 
         ArgumentCaptor<BorrowerCredentials> credentialsCaptor =
                 ArgumentCaptor.forClass(BorrowerCredentials.class);
@@ -77,8 +77,8 @@ class BorrowerServiceTest {
     @Test
     void register_usesExplicitRoleWhenProvided() {
         BorrowerRegistrationRequest request = new BorrowerRegistrationRequest(
-                "LIB-002", "Bob", "bob@example.com", "bob", "password123", BorrowerRole.LIBRARIAN);
-        Borrower savedBorrower = new Borrower("LIB-002", "Bob", "bob@example.com", BorrowerRole.LIBRARIAN);
+                "LIB-002", "Bob", "bob@example.com", "bob", "password123", UserRole.LIBRARIAN);
+        Borrower savedBorrower = new Borrower("LIB-002", "Bob", "bob@example.com", UserRole.LIBRARIAN);
         savedBorrower.setId(2L);
 
         when(borrowerRepository.existsByLibraryId("LIB-002")).thenReturn(false);
@@ -92,14 +92,14 @@ class BorrowerServiceTest {
 
         ArgumentCaptor<Borrower> borrowerCaptor = ArgumentCaptor.forClass(Borrower.class);
         verify(borrowerRepository).save(borrowerCaptor.capture());
-        assertThat(borrowerCaptor.getValue().getRole()).isEqualTo(BorrowerRole.LIBRARIAN);
-        assertThat(result.getRole()).isEqualTo(BorrowerRole.LIBRARIAN);
+        assertThat(borrowerCaptor.getValue().getRole()).isEqualTo(UserRole.LIBRARIAN);
+        assertThat(result.getRole()).isEqualTo(UserRole.LIBRARIAN);
     }
 
     @Test
     void register_rejectsSuperAdminRole() {
         BorrowerRegistrationRequest request = new BorrowerRegistrationRequest(
-                "LIB-SA", "Admin", "admin@example.com", "admin", "password123", BorrowerRole.SUPER_ADMIN);
+                "LIB-SA", "Admin", "admin@example.com", "admin", "password123", UserRole.SUPER_ADMIN);
         when(borrowerRepository.existsByLibraryId("LIB-SA")).thenReturn(false);
         when(borrowerCredentialsRepository.existsByUsername("admin")).thenReturn(false);
 

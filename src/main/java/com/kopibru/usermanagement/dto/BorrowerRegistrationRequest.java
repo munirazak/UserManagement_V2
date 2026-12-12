@@ -1,6 +1,6 @@
 package com.kopibru.usermanagement.dto;
 
-import com.kopibru.usermanagement.model.BorrowerRole;
+import com.kopibru.usermanagement.model.UserRole;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -26,11 +26,11 @@ public class BorrowerRegistrationRequest {
     private String password;
 
     /**
-     * Optional. When omitted or null, defaults to {@link BorrowerRole#BORROWER}.
+     * Optional. When omitted or null, defaults to {@link UserRole#BORROWER}.
      * Allowed via registration: ADMIN, LIBRARIAN, BORROWER.
-     * {@link BorrowerRole#SUPER_ADMIN} is rejected — created only by one-time bootstrap.
+     * {@link UserRole#SUPER_ADMIN} is rejected — created only by one-time bootstrap.
      */
-    private BorrowerRole role;
+    private UserRole role;
 
     public BorrowerRegistrationRequest() {
     }
@@ -41,7 +41,7 @@ public class BorrowerRegistrationRequest {
     }
 
     public BorrowerRegistrationRequest(String libraryId, String name, String email,
-                                       String username, String password, BorrowerRole role) {
+                                       String username, String password, UserRole role) {
         this.libraryId = libraryId;
         this.name = name;
         this.email = email;
@@ -90,11 +90,11 @@ public class BorrowerRegistrationRequest {
         this.password = password;
     }
 
-    public BorrowerRole getRole() {
+    public UserRole getRole() {
         return role;
     }
 
-    public void setRole(BorrowerRole role) {
+    public void setRole(UserRole role) {
         this.role = role;
     }
 }

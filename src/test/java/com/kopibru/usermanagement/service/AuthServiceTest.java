@@ -5,7 +5,7 @@ import com.kopibru.usermanagement.dto.LoginResponse;
 import com.kopibru.usermanagement.exception.UnauthorizedException;
 import com.kopibru.usermanagement.model.Borrower;
 import com.kopibru.usermanagement.model.BorrowerCredentials;
-import com.kopibru.usermanagement.model.BorrowerRole;
+import com.kopibru.usermanagement.model.UserRole;
 import com.kopibru.usermanagement.repository.BorrowerCredentialsRepository;
 import com.kopibru.usermanagement.security.JwtService;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ class AuthServiceTest {
 
     @Test
     void login_returnsTokenWhenCredentialsValid() {
-        Borrower borrower = new Borrower("LIB-001", "Alice", "alice@example.com", BorrowerRole.SUPER_ADMIN);
+        Borrower borrower = new Borrower("LIB-001", "Alice", "alice@example.com", UserRole.SUPER_ADMIN);
         BorrowerCredentials credentials = new BorrowerCredentials(borrower, "alice", "hashed");
         LoginRequest request = new LoginRequest("alice", "password123");
 

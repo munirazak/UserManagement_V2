@@ -6,7 +6,7 @@ import com.kopibru.usermanagement.exception.ForbiddenRoleException;
 import com.kopibru.usermanagement.exception.GlobalExceptionHandler;
 import com.kopibru.usermanagement.exception.ResourceNotFoundException;
 import com.kopibru.usermanagement.model.Borrower;
-import com.kopibru.usermanagement.model.BorrowerRole;
+import com.kopibru.usermanagement.model.UserRole;
 import com.kopibru.usermanagement.security.JwtService;
 import com.kopibru.usermanagement.service.BorrowerService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -65,8 +65,8 @@ class BorrowerControllerTest {
     @Test
     void registerBorrower_acceptsExplicitRole() throws Exception {
         BorrowerRegistrationRequest request = new BorrowerRegistrationRequest(
-                "LIB-002", "Bob", "bob@example.com", "bob", "password123", BorrowerRole.ADMIN);
-        Borrower borrower = new Borrower("LIB-002", "Bob", "bob@example.com", BorrowerRole.ADMIN);
+                "LIB-002", "Bob", "bob@example.com", "bob", "password123", UserRole.ADMIN);
+        Borrower borrower = new Borrower("LIB-002", "Bob", "bob@example.com", UserRole.ADMIN);
         borrower.setId(2L);
         when(borrowerService.register(any(BorrowerRegistrationRequest.class))).thenReturn(borrower);
 
@@ -93,7 +93,7 @@ class BorrowerControllerTest {
     @Test
     void registerBorrower_returnsBadRequestWhenSuperAdminRequested() throws Exception {
         BorrowerRegistrationRequest request = new BorrowerRegistrationRequest(
-                "LIB-SA", "Admin", "admin@example.com", "admin", "password123", BorrowerRole.SUPER_ADMIN);
+                "LIB-SA", "Admin", "admin@example.com", "admin", "password123", UserRole.SUPER_ADMIN);
         when(borrowerService.register(any(BorrowerRegistrationRequest.class)))
                 .thenThrow(new ForbiddenRoleException(
                         "SUPER_ADMIN can only be created by one-time bootstrap, not via registration"));
