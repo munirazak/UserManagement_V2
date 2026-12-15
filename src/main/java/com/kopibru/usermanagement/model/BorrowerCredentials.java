@@ -14,10 +14,10 @@ import jakarta.validation.constraints.NotNull;
 
 /**
  * Login credentials for a {@link Borrower}.
- * Linked by {@code borrower_id} (PK of {@code borrowers}), not by duplicating {@code library_id}.
+ * Linked by {@code borrower_id} (PK of {@code users}), not by duplicating {@code library_id}.
  */
 @Entity
-@Table(name = "borrower_credentials")
+@Table(name = "user_credentials")
 public class BorrowerCredentials {
 
     @Id

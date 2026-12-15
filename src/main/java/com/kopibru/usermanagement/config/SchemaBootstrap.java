@@ -13,12 +13,15 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
  * Ensures the database from {@code spring.datasource.url} exists (local TCP only),
  * then runs table DDL from {@code schema.sql}.
+ * A line {@code -- include file.sql} in that script loads and runs another classpath SQL file.
  * <p>
  * Managed hosts (Neon, Cloud SQL Java Connector) skip {@code CREATE DATABASE} —
  * create the database in the provider console first.
@@ -135,6 +138,7 @@ public class SchemaBootstrap implements ApplicationListener<ApplicationEnvironme
         List<String> statements = parseStatements(loadSchemaSql());
         try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password);
              Statement stmt = conn.createStatement()) {
+            migrateRenameBorrowerTables(conn, stmt);
             for (String sql : statements) {
                 stmt.execute(sql);
             }
@@ -144,81 +148,100 @@ public class SchemaBootstrap implements ApplicationListener<ApplicationEnvironme
     }
 
     /**
-     * Existing borrowers tables created before role was added need the column.
+     * Rename the previous table names before CREATE TABLE, so an existing database
+     * keeps its rows instead of gaining empty users and user_credentials tables.
+     */
+    private void migrateRenameBorrowerTables(Connection conn, Statement stmt) throws Exception {
+        if (tableExists(conn, "borrowers") && !tableExists(conn, "users")) {
+            stmt.execute("ALTER TABLE borrowers RENAME TO users");
+        }
+        if (tableExists(conn, "borrower_credentials") && !tableExists(conn, "user_credentials")) {
+            stmt.execute("ALTER TABLE borrower_credentials RENAME TO user_credentials");
+        }
+    }
+
+    /**
+     * Existing users tables created before role was added need the column.
      * {@code CREATE TABLE IF NOT EXISTS} does not alter existing tables.
      */
     private void migrateEnsureUserRole(Connection conn, Statement stmt) throws Exception {
-        if (!tableExists(conn, "borrowers")) {
+        if (!tableExists(conn, "users")) {
             return;
         }
-        if (!columnExists(conn, "borrowers", "role")) {
+        if (!columnExists(conn, "users", "role")) {
             stmt.execute("""
-                    ALTER TABLE borrowers
+                    ALTER TABLE users
                     ADD COLUMN role VARCHAR(50) NOT NULL DEFAULT 'BORROWER'
                     """);
         } else {
             stmt.execute("""
-                    UPDATE borrowers
+                    UPDATE users
                     SET role = 'BORROWER'
                     WHERE role IS NULL OR TRIM(role) = ''
                     """);
-            stmt.execute("ALTER TABLE borrowers ALTER COLUMN role SET DEFAULT 'BORROWER'");
-            stmt.execute("ALTER TABLE borrowers ALTER COLUMN role SET NOT NULL");
+            stmt.execute("ALTER TABLE users ALTER COLUMN role SET DEFAULT 'BORROWER'");
+            stmt.execute("ALTER TABLE users ALTER COLUMN role SET NOT NULL");
         }
         stmt.execute("""
-                ALTER TABLE borrowers
+                ALTER TABLE users
                 DROP CONSTRAINT IF EXISTS borrowers_role_check
                 """);
         stmt.execute("""
-                ALTER TABLE borrowers
-                ADD CONSTRAINT borrowers_role_check
+                ALTER TABLE users
+                DROP CONSTRAINT IF EXISTS users_role_check
+                """);
+        stmt.execute("""
+                ALTER TABLE users
+                ADD CONSTRAINT users_role_check
                 CHECK (role IN ('SUPER_ADMIN', 'ADMIN', 'LIBRARIAN', 'BORROWER'))
                 """);
     }
 
     /**
-     * Older schema stored library_id on borrower_credentials (duplicating borrowers.library_id).
-     * Migrate to borrower_id → borrowers.id when the legacy column is still present.
+     * Older schema stored library_id on user_credentials (duplicating users.library_id).
+     * Migrate to borrower_id → users.id when the legacy column is still present.
      */
     private void migrateCredentialsFkToBorrowerId(Connection conn, Statement stmt) throws Exception {
-        if (!tableExists(conn, "borrower_credentials")) {
+        if (!tableExists(conn, "user_credentials")) {
             return;
         }
-        boolean hasLegacyLibraryId = columnExists(conn, "borrower_credentials", "library_id");
-        boolean hasBorrowerId = columnExists(conn, "borrower_credentials", "borrower_id");
+        boolean hasLegacyLibraryId = columnExists(conn, "user_credentials", "library_id");
+        boolean hasBorrowerId = columnExists(conn, "user_credentials", "borrower_id");
         if (!hasLegacyLibraryId) {
             return;
         }
 
         if (!hasBorrowerId) {
-            stmt.execute("ALTER TABLE borrower_credentials ADD COLUMN borrower_id BIGINT");
+            stmt.execute("ALTER TABLE user_credentials ADD COLUMN borrower_id BIGINT");
         }
 
         stmt.execute("""
-                UPDATE borrower_credentials bc
-                SET borrower_id = b.id
-                FROM borrowers b
-                WHERE bc.library_id = b.library_id
-                  AND (bc.borrower_id IS NULL OR bc.borrower_id <> b.id)
+                UPDATE user_credentials uc
+                SET borrower_id = u.id
+                FROM users u
+                WHERE uc.library_id = u.library_id
+                  AND (uc.borrower_id IS NULL OR uc.borrower_id <> u.id)
                 """);
 
-        dropForeignKeysOnColumn(conn, stmt, "borrower_credentials", "library_id");
-        stmt.execute("ALTER TABLE borrower_credentials DROP COLUMN IF EXISTS library_id");
+        dropForeignKeysOnColumn(conn, stmt, "user_credentials", "library_id");
+        stmt.execute("ALTER TABLE user_credentials DROP COLUMN IF EXISTS library_id");
 
-        stmt.execute("ALTER TABLE borrower_credentials ALTER COLUMN borrower_id SET NOT NULL");
-        dropForeignKeysOnColumn(conn, stmt, "borrower_credentials", "borrower_id");
+        stmt.execute("ALTER TABLE user_credentials ALTER COLUMN borrower_id SET NOT NULL");
+        dropForeignKeysOnColumn(conn, stmt, "user_credentials", "borrower_id");
+        stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS borrower_credentials_borrower_id_fkey");
         stmt.execute("""
-                ALTER TABLE borrower_credentials
-                ADD CONSTRAINT borrower_credentials_borrower_id_fkey
-                FOREIGN KEY (borrower_id) REFERENCES borrowers (id) ON DELETE CASCADE
+                ALTER TABLE user_credentials
+                ADD CONSTRAINT user_credentials_borrower_id_fkey
+                FOREIGN KEY (borrower_id) REFERENCES users (id) ON DELETE CASCADE
+                """);
+        stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS borrower_credentials_borrower_id_key");
+        stmt.execute("""
+                ALTER TABLE user_credentials
+                DROP CONSTRAINT IF EXISTS user_credentials_borrower_id_key
                 """);
         stmt.execute("""
-                ALTER TABLE borrower_credentials
-                DROP CONSTRAINT IF EXISTS borrower_credentials_borrower_id_key
-                """);
-        stmt.execute("""
-                ALTER TABLE borrower_credentials
-                ADD CONSTRAINT borrower_credentials_borrower_id_key UNIQUE (borrower_id)
+                ALTER TABLE user_credentials
+                ADD CONSTRAINT user_credentials_borrower_id_key UNIQUE (borrower_id)
                 """);
     }
 
@@ -265,16 +288,37 @@ public class SchemaBootstrap implements ApplicationListener<ApplicationEnvironme
     }
 
     private String loadSchemaSql() throws Exception {
-        return StreamUtils.copyToString(
-                new ClassPathResource("schema.sql").getInputStream(), StandardCharsets.UTF_8);
+        return loadClasspathSql("schema.sql");
     }
 
-    private List<String> parseStatements(String script) {
+    private String loadClasspathSql(String resource) throws Exception {
+        ClassPathResource classpathResource = new ClassPathResource(resource);
+        if (!classpathResource.exists()) {
+            throw new IllegalStateException("Schema SQL file not found: " + resource);
+        }
+        return StreamUtils.copyToString(classpathResource.getInputStream(), StandardCharsets.UTF_8);
+    }
+
+    private List<String> parseStatements(String script) throws Exception {
+        return parseStatements(script, new HashSet<>());
+    }
+
+    private List<String> parseStatements(String script, Set<String> included) throws Exception {
         List<String> statements = new ArrayList<>();
         StringBuilder current = new StringBuilder();
         for (String line : script.split("\\R")) {
             String trimmed = line.trim();
-            if (trimmed.isEmpty() || trimmed.startsWith("--")) {
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            if (trimmed.startsWith("--")) {
+                if (trimmed.startsWith("-- include ")) {
+                    String resource = trimmed.substring("-- include ".length()).trim();
+                    if (!resource.matches("[A-Za-z0-9_.-]+") || !included.add(resource)) {
+                        throw new IllegalStateException("Unsafe or repeated schema include: " + resource);
+                    }
+                    statements.addAll(parseStatements(loadClasspathSql(resource), included));
+                }
                 continue;
             }
             current.append(trimmed).append(' ');

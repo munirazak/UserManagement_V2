@@ -13,7 +13,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 @Entity
-@Table(name = "borrowers")
+@Table(name = "users")
 public class Borrower {
 
     @Id
