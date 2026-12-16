@@ -3,10 +3,10 @@ package com.kopibru.usermanagement.service;
 import com.kopibru.usermanagement.dto.LoginRequest;
 import com.kopibru.usermanagement.dto.LoginResponse;
 import com.kopibru.usermanagement.exception.UnauthorizedException;
-import com.kopibru.usermanagement.model.Borrower;
-import com.kopibru.usermanagement.model.BorrowerCredentials;
+import com.kopibru.usermanagement.model.User;
+import com.kopibru.usermanagement.model.UserCredentials;
 import com.kopibru.usermanagement.model.UserRole;
-import com.kopibru.usermanagement.repository.BorrowerCredentialsRepository;
+import com.kopibru.usermanagement.repository.UserCredentialsRepository;
 import com.kopibru.usermanagement.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,7 +26,7 @@ import static org.mockito.Mockito.when;
 class AuthServiceTest {
 
     @Mock
-    private BorrowerCredentialsRepository borrowerCredentialsRepository;
+    private UserCredentialsRepository userCredentialsRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
@@ -37,11 +37,11 @@ class AuthServiceTest {
 
     @Test
     void login_returnsTokenWhenCredentialsValid() {
-        Borrower borrower = new Borrower("LIB-001", "Alice", "alice@example.com", UserRole.SUPER_ADMIN);
-        BorrowerCredentials credentials = new BorrowerCredentials(borrower, "alice", "hashed");
+        User user = new User("LIB-001", "Alice", "alice@example.com", UserRole.SUPER_ADMIN);
+        UserCredentials credentials = new UserCredentials(user, "alice", "hashed");
         LoginRequest request = new LoginRequest("alice", "password123");
 
-        when(borrowerCredentialsRepository.findByUsernameWithBorrower("alice"))
+        when(userCredentialsRepository.findByUsernameWithUser("alice"))
                 .thenReturn(Optional.of(credentials));
         when(passwordEncoder.matches("password123", "hashed")).thenReturn(true);
         when(jwtService.generateToken("LIB-001", "alice", "SUPER_ADMIN")).thenReturn("jwt-token");
@@ -57,7 +57,7 @@ class AuthServiceTest {
 
     @Test
     void login_throwsWhenUsernameUnknown() {
-        when(borrowerCredentialsRepository.findByUsernameWithBorrower("alice"))
+        when(userCredentialsRepository.findByUsernameWithUser("alice"))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> authService.login(new LoginRequest("alice", "password123")))
@@ -67,10 +67,10 @@ class AuthServiceTest {
 
     @Test
     void login_throwsWhenPasswordInvalid() {
-        Borrower borrower = new Borrower("LIB-001", "Alice", "alice@example.com");
-        BorrowerCredentials credentials = new BorrowerCredentials(borrower, "alice", "hashed");
+        User user = new User("LIB-001", "Alice", "alice@example.com");
+        UserCredentials credentials = new UserCredentials(user, "alice", "hashed");
 
-        when(borrowerCredentialsRepository.findByUsernameWithBorrower("alice"))
+        when(userCredentialsRepository.findByUsernameWithUser("alice"))
                 .thenReturn(Optional.of(credentials));
         when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
 

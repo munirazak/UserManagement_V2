@@ -1,9 +1,9 @@
 package com.kopibru.usermanagement.security;
 
-import com.kopibru.usermanagement.controller.BorrowerController;
+import com.kopibru.usermanagement.controller.UserController;
 import com.kopibru.usermanagement.exception.GlobalExceptionHandler;
-import com.kopibru.usermanagement.model.Borrower;
-import com.kopibru.usermanagement.service.BorrowerService;
+import com.kopibru.usermanagement.model.User;
+import com.kopibru.usermanagement.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,39 +25,39 @@ class InternalApiKeyFilterTest {
     private static final String KEY = "test-um-internal-key";
 
     @Mock
-    private BorrowerService borrowerService;
+    private UserService userService;
 
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new BorrowerController(borrowerService))
+                .standaloneSetup(new UserController(userService))
                 .addFilters(new InternalApiKeyFilter(KEY))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
 
     @Test
-    void getAllBorrowers_rejectsMissingApiKey() throws Exception {
-        mockMvc.perform(get("/api/borrowers"))
+    void getAllUsers_rejectsMissingApiKey() throws Exception {
+        mockMvc.perform(get("/api/users"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("IndexShelf")));
     }
 
     @Test
-    void getAllBorrowers_rejectsWrongApiKey() throws Exception {
-        mockMvc.perform(get("/api/borrowers")
+    void getAllUsers_rejectsWrongApiKey() throws Exception {
+        mockMvc.perform(get("/api/users")
                         .header(InternalApiKeyFilter.HEADER_NAME, "wrong-key"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void getAllBorrowers_allowsValidApiKey() throws Exception {
-        when(borrowerService.getAllBorrowers()).thenReturn(List.of(
-                new Borrower("LIB-001", "Alice", "alice@example.com")));
+    void getAllUsers_allowsValidApiKey() throws Exception {
+        when(userService.getAllUsers()).thenReturn(List.of(
+                new User("LIB-001", "Alice", "alice@example.com")));
 
-        mockMvc.perform(get("/api/borrowers")
+        mockMvc.perform(get("/api/users")
                         .header(InternalApiKeyFilter.HEADER_NAME, KEY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].libraryId").value("LIB-001"));

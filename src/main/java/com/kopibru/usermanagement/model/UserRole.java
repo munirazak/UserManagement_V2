@@ -1,7 +1,7 @@
 package com.kopibru.usermanagement.model;
 
 /**
- * Access role stored on {@link Borrower}.
+ * Access role stored on {@link User}.
  * Default for new registrations is {@link #BORROWER}.
  */
 public enum UserRole {

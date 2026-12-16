@@ -9,7 +9,7 @@ Spring Boot service that owns borrowers and authentication (`borrowers`, `borrow
 
 IndexShelf is the public edge for borrower flows. UserManagement `/api/**` requires header
 `X-Internal-Api-Key` (env `INTERNAL_API_KEY`). Clients should list borrowers via IndexShelf
-(`GET /api/borrowers`, `SUPER_ADMIN` JWT), not by calling this service directly.
+(`GET /api/users`, `SUPER_ADMIN` JWT), not by calling this service directly.
 
 ## Run
 
@@ -101,7 +101,7 @@ Later starts skip creation — changing secrets afterward does **not** update th
 | email | `SUPER_ADMIN_EMAIL` | `superadmin@example.com` |
 
 On Cloud Run, map these from Secret Manager as env vars (or volume mounts that export the same names).
-`SUPER_ADMIN` cannot be assigned via `POST /api/borrowers` — registration only allows `ADMIN`, `LIBRARIAN`, or `BORROWER`.
+`SUPER_ADMIN` cannot be assigned via `POST /api/users` — registration only allows `ADMIN`, `LIBRARIAN`, or `BORROWER`.
 
 ### Neon PostgreSQL
 
@@ -133,9 +133,9 @@ docker pull ghcr.io/<your-github-username>/usermanagement:latest
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| `POST` | `/api/borrowers` | public | Register borrower |
-| `GET` | `/api/borrowers` | JWT | List all borrowers |
-| `GET` | `/api/borrowers/{libraryId}` | public | Lookup by libraryId (used by IndexShelf) |
+| `POST` | `/api/users` | public | Register borrower |
+| `GET` | `/api/users` | JWT | List all borrowers |
+| `GET` | `/api/users/{libraryId}` | public | Lookup by libraryId (used by IndexShelf) |
 | `POST` | `/api/auth/login` | public | Issue JWT |
 
 ### Register borrower
@@ -144,7 +144,7 @@ docker pull ghcr.io/<your-github-username>/usermanagement:latest
 `SUPER_ADMIN` is created only by one-time bootstrap (not this API).
 
 ```bash
-curl -X POST http://localhost:8082/api/borrowers \
+curl -X POST http://localhost:8082/api/users \
   -H "Content-Type: application/json" \
   -d '{
     "libraryId": "LIB-001",
@@ -170,10 +170,10 @@ Response includes `token`, `libraryId`, `username`, and `role`.
 
 ### List borrowers (internal — IndexShelf only)
 
-Requires `X-Internal-Api-Key`. Prefer IndexShelf `GET http://localhost:8080/api/borrowers` with a `SUPER_ADMIN` JWT.
+Requires `X-Internal-Api-Key`. Prefer IndexShelf `GET http://localhost:8080/api/users` with a `SUPER_ADMIN` JWT.
 
 ```bash
-curl http://localhost:8082/api/borrowers \
+curl http://localhost:8082/api/users \
   -H "X-Internal-Api-Key: $INTERNAL_API_KEY"
 ```
 
