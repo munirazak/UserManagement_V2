@@ -142,7 +142,8 @@ public class SchemaBootstrap implements ApplicationListener<ApplicationEnvironme
             for (String sql : statements) {
                 stmt.execute(sql);
             }
-            migrateCredentialsFkToBorrowerId(conn, stmt);
+            migrateRenameCredentialUserColumn(conn, stmt);
+            migrateCredentialsFkToUserId(conn, stmt);
             migrateEnsureUserRole(conn, stmt);
         }
     }
@@ -198,51 +199,104 @@ public class SchemaBootstrap implements ApplicationListener<ApplicationEnvironme
     }
 
     /**
-     * Older schema stored library_id on user_credentials (duplicating users.library_id).
-     * Migrate to borrower_id → users.id when the legacy column is still present.
+     * Existing databases still have user_credentials.borrower_id.
+     * Rename it to user_id before Hibernate starts. If both columns exist, keep user_id.
      */
-    private void migrateCredentialsFkToBorrowerId(Connection conn, Statement stmt) throws Exception {
+    private void migrateRenameCredentialUserColumn(Connection conn, Statement stmt) throws Exception {
+        if (!tableExists(conn, "user_credentials")) {
+            return;
+        }
+        boolean hasBorrowerId = columnExists(conn, "user_credentials", "borrower_id");
+        boolean hasUserId = columnExists(conn, "user_credentials", "user_id");
+        if (!hasBorrowerId) {
+            return;
+        }
+        if (!hasUserId) {
+            stmt.execute("ALTER TABLE user_credentials RENAME COLUMN borrower_id TO user_id");
+            renameConstraintIfExists(stmt, "user_credentials_borrower_id_fkey", "user_credentials_user_id_fkey");
+            renameConstraintIfExists(stmt, "borrower_credentials_borrower_id_fkey", "user_credentials_user_id_fkey");
+            renameConstraintIfExists(stmt, "user_credentials_borrower_id_key", "user_credentials_user_id_key");
+            renameConstraintIfExists(stmt, "borrower_credentials_borrower_id_key", "user_credentials_user_id_key");
+            return;
+        }
+
+        stmt.execute("""
+                UPDATE user_credentials
+                SET user_id = borrower_id
+                WHERE user_id IS NULL AND borrower_id IS NOT NULL
+                """);
+        dropForeignKeysOnColumn(conn, stmt, "user_credentials", "borrower_id");
+        stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS borrower_credentials_borrower_id_fkey");
+        stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS user_credentials_borrower_id_fkey");
+        stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS borrower_credentials_borrower_id_key");
+        stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS user_credentials_borrower_id_key");
+        stmt.execute("ALTER TABLE user_credentials DROP COLUMN borrower_id CASCADE");
+        ensureUserIdConstraints(conn, stmt);
+    }
+
+    /**
+     * Older schema stored library_id on user_credentials (duplicating users.library_id).
+     * Migrate to user_id → users.id when the legacy column is still present.
+     */
+    private void migrateCredentialsFkToUserId(Connection conn, Statement stmt) throws Exception {
         if (!tableExists(conn, "user_credentials")) {
             return;
         }
         boolean hasLegacyLibraryId = columnExists(conn, "user_credentials", "library_id");
-        boolean hasBorrowerId = columnExists(conn, "user_credentials", "borrower_id");
+        boolean hasUserId = columnExists(conn, "user_credentials", "user_id");
         if (!hasLegacyLibraryId) {
             return;
         }
 
-        if (!hasBorrowerId) {
-            stmt.execute("ALTER TABLE user_credentials ADD COLUMN borrower_id BIGINT");
+        if (!hasUserId) {
+            stmt.execute("ALTER TABLE user_credentials ADD COLUMN user_id BIGINT");
         }
 
         stmt.execute("""
                 UPDATE user_credentials uc
-                SET borrower_id = u.id
+                SET user_id = u.id
                 FROM users u
                 WHERE uc.library_id = u.library_id
-                  AND (uc.borrower_id IS NULL OR uc.borrower_id <> u.id)
+                  AND (uc.user_id IS NULL OR uc.user_id <> u.id)
                 """);
 
         dropForeignKeysOnColumn(conn, stmt, "user_credentials", "library_id");
         stmt.execute("ALTER TABLE user_credentials DROP COLUMN IF EXISTS library_id");
+        ensureUserIdConstraints(conn, stmt);
+    }
 
-        stmt.execute("ALTER TABLE user_credentials ALTER COLUMN borrower_id SET NOT NULL");
-        dropForeignKeysOnColumn(conn, stmt, "user_credentials", "borrower_id");
+    private void ensureUserIdConstraints(Connection conn, Statement stmt) throws Exception {
+        stmt.execute("ALTER TABLE user_credentials ALTER COLUMN user_id SET NOT NULL");
+        dropForeignKeysOnColumn(conn, stmt, "user_credentials", "user_id");
         stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS borrower_credentials_borrower_id_fkey");
+        stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS user_credentials_borrower_id_fkey");
+        stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS user_credentials_user_id_fkey");
         stmt.execute("""
                 ALTER TABLE user_credentials
-                ADD CONSTRAINT user_credentials_borrower_id_fkey
-                FOREIGN KEY (borrower_id) REFERENCES users (id) ON DELETE CASCADE
+                ADD CONSTRAINT user_credentials_user_id_fkey
+                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
                 """);
         stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS borrower_credentials_borrower_id_key");
+        stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS user_credentials_borrower_id_key");
+        stmt.execute("ALTER TABLE user_credentials DROP CONSTRAINT IF EXISTS user_credentials_user_id_key");
         stmt.execute("""
                 ALTER TABLE user_credentials
-                DROP CONSTRAINT IF EXISTS user_credentials_borrower_id_key
+                ADD CONSTRAINT user_credentials_user_id_key UNIQUE (user_id)
                 """);
-        stmt.execute("""
-                ALTER TABLE user_credentials
-                ADD CONSTRAINT user_credentials_borrower_id_key UNIQUE (borrower_id)
-                """);
+    }
+
+    private void renameConstraintIfExists(Statement stmt, String from, String to) throws Exception {
+        if (!constraintExists(stmt, from) || constraintExists(stmt, to)) {
+            return;
+        }
+        stmt.execute("ALTER TABLE user_credentials RENAME CONSTRAINT " + from + " TO " + to);
+    }
+
+    private boolean constraintExists(Statement stmt, String name) throws Exception {
+        try (ResultSet rs = stmt.executeQuery(
+                "SELECT 1 FROM pg_constraint WHERE conname = '" + name + "'")) {
+            return rs.next();
+        }
     }
 
     private boolean tableExists(Connection conn, String table) throws Exception {

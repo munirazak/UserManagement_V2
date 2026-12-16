@@ -14,8 +14,8 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(DuplicateBorrowerException.class)
-    public ResponseEntity<Map<String, Object>> handleDuplicateBorrower(DuplicateBorrowerException ex) {
+    @ExceptionHandler(DuplicateUserException.class)
+    public ResponseEntity<Map<String, Object>> handleDuplicateUser(DuplicateUserException ex) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
     }
 

@@ -13,22 +13,22 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Login credentials for a {@link Borrower}.
- * Linked by {@code borrower_id} (PK of {@code users}), not by duplicating {@code library_id}.
+ * Login credentials for a {@link User}.
+ * Linked by {@code user_id} (PK of {@code users}), not by duplicating {@code library_id}.
  */
 @Entity
 @Table(name = "user_credentials")
-public class BorrowerCredentials {
+public class UserCredentials {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
 
-    @NotNull(message = "borrower is required")
+    @NotNull(message = "user is required")
     @OneToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "borrower_id", referencedColumnName = "id", nullable = false, unique = true)
-    private Borrower borrower;
+    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, unique = true)
+    private User user;
 
     @NotBlank(message = "username is required")
     @Column(name = "username", nullable = false, unique = true, length = 100)
@@ -38,11 +38,11 @@ public class BorrowerCredentials {
     @Column(name = "password", nullable = false, length = 255)
     private String password;
 
-    public BorrowerCredentials() {
+    public UserCredentials() {
     }
 
-    public BorrowerCredentials(Borrower borrower, String username, String password) {
-        this.borrower = borrower;
+    public UserCredentials(User user, String username, String password) {
+        this.user = user;
         this.username = username;
         this.password = password;
     }
@@ -55,12 +55,12 @@ public class BorrowerCredentials {
         this.id = id;
     }
 
-    public Borrower getBorrower() {
-        return borrower;
+    public User getUser() {
+        return user;
     }
 
-    public void setBorrower(Borrower borrower) {
-        this.borrower = borrower;
+    public void setUser(User user) {
+        this.user = user;
     }
 
     public String getUsername() {

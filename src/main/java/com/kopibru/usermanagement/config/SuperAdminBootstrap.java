@@ -1,10 +1,10 @@
 package com.kopibru.usermanagement.config;
 
-import com.kopibru.usermanagement.model.Borrower;
-import com.kopibru.usermanagement.model.BorrowerCredentials;
+import com.kopibru.usermanagement.model.User;
+import com.kopibru.usermanagement.model.UserCredentials;
 import com.kopibru.usermanagement.model.UserRole;
-import com.kopibru.usermanagement.repository.BorrowerCredentialsRepository;
-import com.kopibru.usermanagement.repository.BorrowerRepository;
+import com.kopibru.usermanagement.repository.UserCredentialsRepository;
+import com.kopibru.usermanagement.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -24,18 +24,18 @@ public class SuperAdminBootstrap implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(SuperAdminBootstrap.class);
 
     private final SuperAdminBootstrapProperties properties;
-    private final BorrowerRepository borrowerRepository;
-    private final BorrowerCredentialsRepository borrowerCredentialsRepository;
+    private final UserRepository userRepository;
+    private final UserCredentialsRepository userCredentialsRepository;
     private final PasswordEncoder passwordEncoder;
 
     public SuperAdminBootstrap(
             SuperAdminBootstrapProperties properties,
-            BorrowerRepository borrowerRepository,
-            BorrowerCredentialsRepository borrowerCredentialsRepository,
+            UserRepository userRepository,
+            UserCredentialsRepository userCredentialsRepository,
             PasswordEncoder passwordEncoder) {
         this.properties = properties;
-        this.borrowerRepository = borrowerRepository;
-        this.borrowerCredentialsRepository = borrowerCredentialsRepository;
+        this.userRepository = userRepository;
+        this.userCredentialsRepository = userCredentialsRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -47,7 +47,7 @@ public class SuperAdminBootstrap implements ApplicationRunner {
             return;
         }
 
-        if (borrowerRepository.existsByRole(UserRole.SUPER_ADMIN)) {
+        if (userRepository.existsByRole(UserRole.SUPER_ADMIN)) {
             log.info("SUPER_ADMIN already present — skipping one-time bootstrap");
             return;
         }
@@ -55,29 +55,29 @@ public class SuperAdminBootstrap implements ApplicationRunner {
         String libraryId = properties.getLibraryId();
         String username = properties.getUsername();
 
-        if (borrowerRepository.existsByLibraryId(libraryId)) {
+        if (userRepository.existsByLibraryId(libraryId)) {
             log.error(
                     "Cannot bootstrap SUPER_ADMIN: libraryId '{}' already exists without SUPER_ADMIN role",
                     libraryId);
             return;
         }
-        if (borrowerCredentialsRepository.existsByUsername(username)) {
+        if (userCredentialsRepository.existsByUsername(username)) {
             log.error(
                     "Cannot bootstrap SUPER_ADMIN: username '{}' already exists without SUPER_ADMIN role",
                     username);
             return;
         }
 
-        Borrower admin = new Borrower(
+        User admin = new User(
                 libraryId,
                 properties.getName(),
                 properties.getEmail(),
                 UserRole.SUPER_ADMIN);
-        Borrower saved = borrowerRepository.save(admin);
+        User saved = userRepository.save(admin);
 
-        BorrowerCredentials credentials = new BorrowerCredentials(
+        UserCredentials credentials = new UserCredentials(
                 saved, username, passwordEncoder.encode(properties.getPassword()));
-        borrowerCredentialsRepository.save(credentials);
+        userCredentialsRepository.save(credentials);
 
         log.info(
                 "One-time SUPER_ADMIN bootstrap completed libraryId={} username={}",

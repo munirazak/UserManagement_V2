@@ -1,10 +1,10 @@
 package com.kopibru.usermanagement.config;
 
-import com.kopibru.usermanagement.model.Borrower;
-import com.kopibru.usermanagement.model.BorrowerCredentials;
+import com.kopibru.usermanagement.model.User;
+import com.kopibru.usermanagement.model.UserCredentials;
 import com.kopibru.usermanagement.model.UserRole;
-import com.kopibru.usermanagement.repository.BorrowerCredentialsRepository;
-import com.kopibru.usermanagement.repository.BorrowerRepository;
+import com.kopibru.usermanagement.repository.UserCredentialsRepository;
+import com.kopibru.usermanagement.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,10 +24,10 @@ import static org.mockito.Mockito.when;
 class SuperAdminBootstrapTest {
 
     @Mock
-    private BorrowerRepository borrowerRepository;
+    private UserRepository userRepository;
 
     @Mock
-    private BorrowerCredentialsRepository borrowerCredentialsRepository;
+    private UserCredentialsRepository userCredentialsRepository;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -39,46 +39,46 @@ class SuperAdminBootstrapTest {
     void setUp() {
         properties = new SuperAdminBootstrapProperties();
         bootstrap = new SuperAdminBootstrap(
-                properties, borrowerRepository, borrowerCredentialsRepository, passwordEncoder);
+                properties, userRepository, userCredentialsRepository, passwordEncoder);
     }
 
     @Test
     void run_createsSuperAdminWhenMissing() {
-        when(borrowerRepository.existsByRole(UserRole.SUPER_ADMIN)).thenReturn(false);
-        when(borrowerRepository.existsByLibraryId("MASTER_ADMIN")).thenReturn(false);
-        when(borrowerCredentialsRepository.existsByUsername("MASTER_ADMIN")).thenReturn(false);
+        when(userRepository.existsByRole(UserRole.SUPER_ADMIN)).thenReturn(false);
+        when(userRepository.existsByLibraryId("MASTER_ADMIN")).thenReturn(false);
+        when(userCredentialsRepository.existsByUsername("MASTER_ADMIN")).thenReturn(false);
         when(passwordEncoder.encode("superadmin")).thenReturn("hashed");
-        when(borrowerRepository.save(any(Borrower.class))).thenAnswer(invocation -> {
-            Borrower b = invocation.getArgument(0);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User b = invocation.getArgument(0);
             b.setId(1L);
             return b;
         });
 
         bootstrap.run(new DefaultApplicationArguments());
 
-        ArgumentCaptor<Borrower> borrowerCaptor = ArgumentCaptor.forClass(Borrower.class);
-        verify(borrowerRepository).save(borrowerCaptor.capture());
-        Borrower saved = borrowerCaptor.getValue();
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(userCaptor.capture());
+        User saved = userCaptor.getValue();
         assertThat(saved.getLibraryId()).isEqualTo("MASTER_ADMIN");
         assertThat(saved.getName()).isEqualTo("MASTER_ADMIN");
         assertThat(saved.getEmail()).isEqualTo("superadmin@example.com");
         assertThat(saved.getRole()).isEqualTo(UserRole.SUPER_ADMIN);
 
-        ArgumentCaptor<BorrowerCredentials> credentialsCaptor =
-                ArgumentCaptor.forClass(BorrowerCredentials.class);
-        verify(borrowerCredentialsRepository).save(credentialsCaptor.capture());
+        ArgumentCaptor<UserCredentials> credentialsCaptor =
+                ArgumentCaptor.forClass(UserCredentials.class);
+        verify(userCredentialsRepository).save(credentialsCaptor.capture());
         assertThat(credentialsCaptor.getValue().getUsername()).isEqualTo("MASTER_ADMIN");
         assertThat(credentialsCaptor.getValue().getPassword()).isEqualTo("hashed");
     }
 
     @Test
     void run_skipsWhenSuperAdminAlreadyExists() {
-        when(borrowerRepository.existsByRole(UserRole.SUPER_ADMIN)).thenReturn(true);
+        when(userRepository.existsByRole(UserRole.SUPER_ADMIN)).thenReturn(true);
 
         bootstrap.run(new DefaultApplicationArguments());
 
-        verify(borrowerRepository, never()).save(any());
-        verify(borrowerCredentialsRepository, never()).save(any());
+        verify(userRepository, never()).save(any());
+        verify(userCredentialsRepository, never()).save(any());
     }
 
     @Test
@@ -87,8 +87,8 @@ class SuperAdminBootstrapTest {
 
         bootstrap.run(new DefaultApplicationArguments());
 
-        verify(borrowerRepository, never()).existsByRole(any());
-        verify(borrowerRepository, never()).save(any());
+        verify(userRepository, never()).existsByRole(any());
+        verify(userRepository, never()).save(any());
     }
 
     @Test
@@ -99,22 +99,22 @@ class SuperAdminBootstrapTest {
         properties.setPassword("from-secret");
         properties.setEmail("admin@corp.example");
 
-        when(borrowerRepository.existsByRole(UserRole.SUPER_ADMIN)).thenReturn(false);
-        when(borrowerRepository.existsByLibraryId("SA-LIB")).thenReturn(false);
-        when(borrowerCredentialsRepository.existsByUsername("custom_admin")).thenReturn(false);
+        when(userRepository.existsByRole(UserRole.SUPER_ADMIN)).thenReturn(false);
+        when(userRepository.existsByLibraryId("SA-LIB")).thenReturn(false);
+        when(userCredentialsRepository.existsByUsername("custom_admin")).thenReturn(false);
         when(passwordEncoder.encode("from-secret")).thenReturn("hashed-secret");
-        when(borrowerRepository.save(any(Borrower.class))).thenAnswer(invocation -> {
-            Borrower b = invocation.getArgument(0);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User b = invocation.getArgument(0);
             b.setId(9L);
             return b;
         });
 
         bootstrap.run(new DefaultApplicationArguments());
 
-        ArgumentCaptor<Borrower> borrowerCaptor = ArgumentCaptor.forClass(Borrower.class);
-        verify(borrowerRepository).save(borrowerCaptor.capture());
-        assertThat(borrowerCaptor.getValue().getName()).isEqualTo("Custom Admin");
-        assertThat(borrowerCaptor.getValue().getEmail()).isEqualTo("admin@corp.example");
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(userCaptor.capture());
+        assertThat(userCaptor.getValue().getName()).isEqualTo("Custom Admin");
+        assertThat(userCaptor.getValue().getEmail()).isEqualTo("admin@corp.example");
         verify(passwordEncoder).encode("from-secret");
     }
 }

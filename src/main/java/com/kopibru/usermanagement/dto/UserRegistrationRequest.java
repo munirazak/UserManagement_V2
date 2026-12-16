@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-public class BorrowerRegistrationRequest {
+public class UserRegistrationRequest {
 
     @NotBlank(message = "libraryId is required")
     private String libraryId;
@@ -32,15 +32,15 @@ public class BorrowerRegistrationRequest {
      */
     private UserRole role;
 
-    public BorrowerRegistrationRequest() {
+    public UserRegistrationRequest() {
     }
 
-    public BorrowerRegistrationRequest(String libraryId, String name, String email,
+    public UserRegistrationRequest(String libraryId, String name, String email,
                                        String username, String password) {
         this(libraryId, name, email, username, password, null);
     }
 
-    public BorrowerRegistrationRequest(String libraryId, String name, String email,
+    public UserRegistrationRequest(String libraryId, String name, String email,
                                        String username, String password, UserRole role) {
         this.libraryId = libraryId;
         this.name = name;

@@ -31,11 +31,11 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // Public within the private network only after InternalApiKeyFilter.
-                        // SUPER_ADMIN for list-borrowers is enforced on IndexShelf.
+                        // SUPER_ADMIN for list-users is enforced on IndexShelf.
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/borrowers").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/borrowers").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/borrowers/{libraryId}").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/users").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/users/{libraryId}").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

@@ -14,7 +14,7 @@ import jakarta.validation.constraints.NotNull;
 
 @Entity
 @Table(name = "users")
-public class Borrower {
+public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,14 +39,14 @@ public class Borrower {
     @Column(name = "role", nullable = false, length = 50)
     private UserRole role = UserRole.BORROWER;
 
-    public Borrower() {
+    public User() {
     }
 
-    public Borrower(String libraryId, String name, String email) {
+    public User(String libraryId, String name, String email) {
         this(libraryId, name, email, UserRole.BORROWER);
     }
 
-    public Borrower(String libraryId, String name, String email, UserRole role) {
+    public User(String libraryId, String name, String email, UserRole role) {
         this.libraryId = libraryId;
         this.name = name;
         this.email = email;

@@ -15,7 +15,7 @@
     <artifactId>UserManagement</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>UserManagement</name>
-    <description>Borrower registration, listing, and authentication service</description>
+    <description>User registration, listing, and authentication service</description>
 
     <properties>
         <java.version>17</java.version>

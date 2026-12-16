@@ -1,14 +1,14 @@
 package com.kopibru.usermanagement.controller;
 
-import com.kopibru.usermanagement.dto.BorrowerRegistrationRequest;
-import com.kopibru.usermanagement.exception.DuplicateBorrowerException;
+import com.kopibru.usermanagement.dto.UserRegistrationRequest;
+import com.kopibru.usermanagement.exception.DuplicateUserException;
 import com.kopibru.usermanagement.exception.ForbiddenRoleException;
 import com.kopibru.usermanagement.exception.GlobalExceptionHandler;
 import com.kopibru.usermanagement.exception.ResourceNotFoundException;
-import com.kopibru.usermanagement.model.Borrower;
+import com.kopibru.usermanagement.model.User;
 import com.kopibru.usermanagement.model.UserRole;
 import com.kopibru.usermanagement.security.JwtService;
-import com.kopibru.usermanagement.service.BorrowerService;
+import com.kopibru.usermanagement.service.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,10 +28,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(BorrowerController.class)
+@WebMvcTest(UserController.class)
 @AutoConfigureMockMvc(addFilters = false)
 @Import(GlobalExceptionHandler.class)
-class BorrowerControllerTest {
+class UserControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -40,20 +40,20 @@ class BorrowerControllerTest {
     private ObjectMapper objectMapper;
 
     @MockBean
-    private BorrowerService borrowerService;
+    private UserService userService;
 
     @MockBean
     private JwtService jwtService;
 
     @Test
-    void registerBorrower_returnsCreated() throws Exception {
-        BorrowerRegistrationRequest request = new BorrowerRegistrationRequest(
+    void registerUser_returnsCreated() throws Exception {
+        UserRegistrationRequest request = new UserRegistrationRequest(
                 "LIB-001", "Alice", "alice@example.com", "alice", "password123");
-        Borrower borrower = new Borrower("LIB-001", "Alice", "alice@example.com");
-        borrower.setId(1L);
-        when(borrowerService.register(any(BorrowerRegistrationRequest.class))).thenReturn(borrower);
+        User user = new User("LIB-001", "Alice", "alice@example.com");
+        user.setId(1L);
+        when(userService.register(any(UserRegistrationRequest.class))).thenReturn(user);
 
-        mockMvc.perform(post("/api/borrowers")
+        mockMvc.perform(post("/api/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -63,14 +63,14 @@ class BorrowerControllerTest {
     }
 
     @Test
-    void registerBorrower_acceptsExplicitRole() throws Exception {
-        BorrowerRegistrationRequest request = new BorrowerRegistrationRequest(
+    void registerUser_acceptsExplicitRole() throws Exception {
+        UserRegistrationRequest request = new UserRegistrationRequest(
                 "LIB-002", "Bob", "bob@example.com", "bob", "password123", UserRole.ADMIN);
-        Borrower borrower = new Borrower("LIB-002", "Bob", "bob@example.com", UserRole.ADMIN);
-        borrower.setId(2L);
-        when(borrowerService.register(any(BorrowerRegistrationRequest.class))).thenReturn(borrower);
+        User user = new User("LIB-002", "Bob", "bob@example.com", UserRole.ADMIN);
+        user.setId(2L);
+        when(userService.register(any(UserRegistrationRequest.class))).thenReturn(user);
 
-        mockMvc.perform(post("/api/borrowers")
+        mockMvc.perform(post("/api/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -78,27 +78,27 @@ class BorrowerControllerTest {
     }
 
     @Test
-    void registerBorrower_returnsBadRequestWhenRoleInvalid() throws Exception {
+    void registerUser_returnsBadRequestWhenRoleInvalid() throws Exception {
         String body = """
                 {"libraryId":"LIB-003","name":"Carol","email":"carol@example.com",
                  "username":"carol","password":"password123","role":"ADMI"}
                 """;
 
-        mockMvc.perform(post("/api/borrowers")
+        mockMvc.perform(post("/api/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void registerBorrower_returnsBadRequestWhenSuperAdminRequested() throws Exception {
-        BorrowerRegistrationRequest request = new BorrowerRegistrationRequest(
+    void registerUser_returnsBadRequestWhenSuperAdminRequested() throws Exception {
+        UserRegistrationRequest request = new UserRegistrationRequest(
                 "LIB-SA", "Admin", "admin@example.com", "admin", "password123", UserRole.SUPER_ADMIN);
-        when(borrowerService.register(any(BorrowerRegistrationRequest.class)))
+        when(userService.register(any(UserRegistrationRequest.class)))
                 .thenThrow(new ForbiddenRoleException(
                         "SUPER_ADMIN can only be created by one-time bootstrap, not via registration"));
 
-        mockMvc.perform(post("/api/borrowers")
+        mockMvc.perform(post("/api/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
@@ -106,12 +106,12 @@ class BorrowerControllerTest {
     }
 
     @Test
-    void registerBorrower_returnsBadRequestWhenInvalid() throws Exception {
+    void registerUser_returnsBadRequestWhenInvalid() throws Exception {
         String body = """
                 {"libraryId":"","name":"Alice","email":"bad-email","username":"ab","password":"short"}
                 """;
 
-        mockMvc.perform(post("/api/borrowers")
+        mockMvc.perform(post("/api/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isBadRequest())
@@ -119,45 +119,45 @@ class BorrowerControllerTest {
     }
 
     @Test
-    void registerBorrower_returnsConflictWhenDuplicate() throws Exception {
-        BorrowerRegistrationRequest request = new BorrowerRegistrationRequest(
+    void registerUser_returnsConflictWhenDuplicate() throws Exception {
+        UserRegistrationRequest request = new UserRegistrationRequest(
                 "LIB-001", "Alice", "alice@example.com", "alice", "password123");
-        when(borrowerService.register(any(BorrowerRegistrationRequest.class)))
-                .thenThrow(new DuplicateBorrowerException("already exists"));
+        when(userService.register(any(UserRegistrationRequest.class)))
+                .thenThrow(new DuplicateUserException("already exists"));
 
-        mockMvc.perform(post("/api/borrowers")
+        mockMvc.perform(post("/api/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isConflict());
     }
 
     @Test
-    void getAllBorrowers_returnsOk() throws Exception {
-        when(borrowerService.getAllBorrowers()).thenReturn(List.of(
-                new Borrower("LIB-001", "Alice", "alice@example.com")));
+    void getAllUsers_returnsOk() throws Exception {
+        when(userService.getAllUsers()).thenReturn(List.of(
+                new User("LIB-001", "Alice", "alice@example.com")));
 
-        mockMvc.perform(get("/api/borrowers"))
+        mockMvc.perform(get("/api/users"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].libraryId").value("LIB-001"));
     }
 
     @Test
-    void getBorrower_returnsOk() throws Exception {
-        Borrower borrower = new Borrower("LIB-001", "Alice", "alice@example.com");
-        borrower.setId(1L);
-        when(borrowerService.getByLibraryId("LIB-001")).thenReturn(borrower);
+    void getUser_returnsOk() throws Exception {
+        User user = new User("LIB-001", "Alice", "alice@example.com");
+        user.setId(1L);
+        when(userService.getByLibraryId("LIB-001")).thenReturn(user);
 
-        mockMvc.perform(get("/api/borrowers/LIB-001"))
+        mockMvc.perform(get("/api/users/LIB-001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.libraryId").value("LIB-001"));
     }
 
     @Test
-    void getBorrower_returnsNotFound() throws Exception {
-        when(borrowerService.getByLibraryId("LIB-999"))
+    void getUser_returnsNotFound() throws Exception {
+        when(userService.getByLibraryId("LIB-999"))
                 .thenThrow(new ResourceNotFoundException("not found"));
 
-        mockMvc.perform(get("/api/borrowers/LIB-999"))
+        mockMvc.perform(get("/api/users/LIB-999"))
                 .andExpect(status().isNotFound());
     }
 }
