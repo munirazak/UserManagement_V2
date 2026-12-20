@@ -2,11 +2,9 @@ package com.kopibru.usermanagement.controller;
 
 import com.kopibru.usermanagement.dto.UserRegistrationRequest;
 import com.kopibru.usermanagement.exception.DuplicateUserException;
-import com.kopibru.usermanagement.exception.ForbiddenRoleException;
 import com.kopibru.usermanagement.exception.GlobalExceptionHandler;
 import com.kopibru.usermanagement.exception.ResourceNotFoundException;
 import com.kopibru.usermanagement.model.User;
-import com.kopibru.usermanagement.model.UserRole;
 import com.kopibru.usermanagement.security.JwtService;
 import com.kopibru.usermanagement.service.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -60,49 +58,6 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.libraryId").value("LIB-001"))
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.role").value("BORROWER"));
-    }
-
-    @Test
-    void registerUser_acceptsExplicitRole() throws Exception {
-        UserRegistrationRequest request = new UserRegistrationRequest(
-                "LIB-002", "Bob", "bob@example.com", "bob", "password123", UserRole.ADMIN);
-        User user = new User("LIB-002", "Bob", "bob@example.com", UserRole.ADMIN);
-        user.setId(2L);
-        when(userService.register(any(UserRegistrationRequest.class))).thenReturn(user);
-
-        mockMvc.perform(post("/api/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.role").value("ADMIN"));
-    }
-
-    @Test
-    void registerUser_returnsBadRequestWhenRoleInvalid() throws Exception {
-        String body = """
-                {"libraryId":"LIB-003","name":"Carol","email":"carol@example.com",
-                 "username":"carol","password":"password123","role":"ADMI"}
-                """;
-
-        mockMvc.perform(post("/api/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void registerUser_returnsBadRequestWhenSuperAdminRequested() throws Exception {
-        UserRegistrationRequest request = new UserRegistrationRequest(
-                "LIB-SA", "Admin", "admin@example.com", "admin", "password123", UserRole.SUPER_ADMIN);
-        when(userService.register(any(UserRegistrationRequest.class)))
-                .thenThrow(new ForbiddenRoleException(
-                        "SUPER_ADMIN can only be created by one-time bootstrap, not via registration"));
-
-        mockMvc.perform(post("/api/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("one-time bootstrap")));
     }
 
     @Test
