@@ -2,7 +2,6 @@ package com.kopibru.usermanagement.service;
 
 import com.kopibru.usermanagement.dto.UserRegistrationRequest;
 import com.kopibru.usermanagement.exception.DuplicateUserException;
-import com.kopibru.usermanagement.exception.ForbiddenRoleException;
 import com.kopibru.usermanagement.exception.ResourceNotFoundException;
 import com.kopibru.usermanagement.model.User;
 import com.kopibru.usermanagement.model.UserCredentials;
@@ -46,14 +45,8 @@ public class UserService {
                     "Username '" + request.getUsername() + "' is already taken");
         }
 
-        UserRole role = request.getRole() != null ? request.getRole() : UserRole.BORROWER;
-        if (role == UserRole.SUPER_ADMIN) {
-            throw new ForbiddenRoleException(
-                    "SUPER_ADMIN can only be created by one-time bootstrap, not via registration");
-        }
-
         User user = new User(
-                request.getLibraryId(), request.getName(), request.getEmail(), role);
+                request.getLibraryId(), request.getName(), request.getEmail(), UserRole.BORROWER);
         User savedUser = userRepository.save(user);
 
         String hashedPassword = passwordEncoder.encode(request.getPassword());

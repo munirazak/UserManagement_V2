@@ -2,7 +2,6 @@ package com.kopibru.usermanagement.service;
 
 import com.kopibru.usermanagement.dto.UserRegistrationRequest;
 import com.kopibru.usermanagement.exception.DuplicateUserException;
-import com.kopibru.usermanagement.exception.ForbiddenRoleException;
 import com.kopibru.usermanagement.exception.ResourceNotFoundException;
 import com.kopibru.usermanagement.model.User;
 import com.kopibru.usermanagement.model.UserCredentials;
@@ -72,41 +71,6 @@ class UserServiceTest {
         assertThat(credentials.getPassword()).isEqualTo("hashed-password");
         assertThat(credentials.getUser()).isEqualTo(savedUser);
         verify(passwordEncoder).encode("password123");
-    }
-
-    @Test
-    void register_usesExplicitRoleWhenProvided() {
-        UserRegistrationRequest request = new UserRegistrationRequest(
-                "LIB-002", "Bob", "bob@example.com", "bob", "password123", UserRole.LIBRARIAN);
-        User savedUser = new User("LIB-002", "Bob", "bob@example.com", UserRole.LIBRARIAN);
-        savedUser.setId(2L);
-
-        when(userRepository.existsByLibraryId("LIB-002")).thenReturn(false);
-        when(userCredentialsRepository.existsByUsername("bob")).thenReturn(false);
-        when(userRepository.save(any(User.class))).thenReturn(savedUser);
-        when(passwordEncoder.encode("password123")).thenReturn("hashed-password");
-        when(userCredentialsRepository.save(any(UserCredentials.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        User result = userService.register(request);
-
-        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(userCaptor.capture());
-        assertThat(userCaptor.getValue().getRole()).isEqualTo(UserRole.LIBRARIAN);
-        assertThat(result.getRole()).isEqualTo(UserRole.LIBRARIAN);
-    }
-
-    @Test
-    void register_rejectsSuperAdminRole() {
-        UserRegistrationRequest request = new UserRegistrationRequest(
-                "LIB-SA", "Admin", "admin@example.com", "admin", "password123", UserRole.SUPER_ADMIN);
-        when(userRepository.existsByLibraryId("LIB-SA")).thenReturn(false);
-        when(userCredentialsRepository.existsByUsername("admin")).thenReturn(false);
-
-        assertThatThrownBy(() -> userService.register(request))
-                .isInstanceOf(ForbiddenRoleException.class)
-                .hasMessageContaining("one-time bootstrap");
-        verify(userRepository, never()).save(any());
     }
 
     @Test

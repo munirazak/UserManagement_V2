@@ -1,6 +1,5 @@
 package com.kopibru.usermanagement.dto;
 
-import com.kopibru.usermanagement.model.UserRole;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -25,29 +24,16 @@ public class UserRegistrationRequest {
     @Size(min = 8, max = 100, message = "password must be between 8 and 100 characters")
     private String password;
 
-    /**
-     * Optional. When omitted or null, defaults to {@link UserRole#BORROWER}.
-     * Allowed via registration: ADMIN, LIBRARIAN, BORROWER.
-     * {@link UserRole#SUPER_ADMIN} is rejected — created only by one-time bootstrap.
-     */
-    private UserRole role;
-
     public UserRegistrationRequest() {
     }
 
     public UserRegistrationRequest(String libraryId, String name, String email,
                                        String username, String password) {
-        this(libraryId, name, email, username, password, null);
-    }
-
-    public UserRegistrationRequest(String libraryId, String name, String email,
-                                       String username, String password, UserRole role) {
         this.libraryId = libraryId;
         this.name = name;
         this.email = email;
         this.username = username;
         this.password = password;
-        this.role = role;
     }
 
     public String getLibraryId() {
@@ -88,13 +74,5 @@ public class UserRegistrationRequest {
 
     public void setPassword(String password) {
         this.password = password;
-    }
-
-    public UserRole getRole() {
-        return role;
-    }
-
-    public void setRole(UserRole role) {
-        this.role = role;
     }
 }
