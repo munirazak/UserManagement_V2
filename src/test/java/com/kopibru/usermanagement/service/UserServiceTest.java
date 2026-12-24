@@ -3,11 +3,15 @@ package com.kopibru.usermanagement.service;
 import com.kopibru.usermanagement.dto.UserRegistrationRequest;
 import com.kopibru.usermanagement.exception.DuplicateUserException;
 import com.kopibru.usermanagement.exception.ResourceNotFoundException;
+import com.kopibru.usermanagement.model.Role;
 import com.kopibru.usermanagement.model.User;
 import com.kopibru.usermanagement.model.UserCredentials;
 import com.kopibru.usermanagement.model.UserRole;
+import com.kopibru.usermanagement.model.UserRoleAssignment;
+import com.kopibru.usermanagement.repository.RoleRepository;
 import com.kopibru.usermanagement.repository.UserCredentialsRepository;
 import com.kopibru.usermanagement.repository.UserRepository;
+import com.kopibru.usermanagement.repository.UserRoleAssignmentRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -36,6 +40,12 @@ class UserServiceTest {
     private UserCredentialsRepository userCredentialsRepository;
 
     @Mock
+    private RoleRepository roleRepository;
+
+    @Mock
+    private UserRoleAssignmentRepository userRoleAssignmentRepository;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @InjectMocks
@@ -48,11 +58,18 @@ class UserServiceTest {
         User savedUser = new User("LIB-001", "Alice", "alice@example.com");
         savedUser.setId(1L);
 
+        Role borrowerRole = new Role();
+        borrowerRole.setRoleId(4L);
+        borrowerRole.setRoleName(UserRole.BORROWER.name());
+
         when(userRepository.existsByLibraryId("LIB-001")).thenReturn(false);
         when(userCredentialsRepository.existsByUsername("alice")).thenReturn(false);
+        when(roleRepository.findByRoleName(UserRole.BORROWER.name())).thenReturn(Optional.of(borrowerRole));
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
         when(passwordEncoder.encode("password123")).thenReturn("hashed-password");
         when(userCredentialsRepository.save(any(UserCredentials.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRoleAssignmentRepository.save(any(UserRoleAssignment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         User result = userService.register(request);
@@ -71,6 +88,28 @@ class UserServiceTest {
         assertThat(credentials.getPassword()).isEqualTo("hashed-password");
         assertThat(credentials.getUser()).isEqualTo(savedUser);
         verify(passwordEncoder).encode("password123");
+
+        ArgumentCaptor<UserRoleAssignment> userRoleCaptor =
+                ArgumentCaptor.forClass(UserRoleAssignment.class);
+        verify(userRoleAssignmentRepository).save(userRoleCaptor.capture());
+        assertThat(userRoleCaptor.getValue().getId().getUserId()).isEqualTo(1L);
+        assertThat(userRoleCaptor.getValue().getId().getRoleId()).isEqualTo(4L);
+    }
+
+    @Test
+    void register_throwsWhenBorrowerRoleMissing() {
+        UserRegistrationRequest request = new UserRegistrationRequest(
+                "LIB-001", "Alice", "alice@example.com", "alice", "password123");
+        when(userRepository.existsByLibraryId("LIB-001")).thenReturn(false);
+        when(userCredentialsRepository.existsByUsername("alice")).thenReturn(false);
+        when(roleRepository.findByRoleName(UserRole.BORROWER.name())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.register(request))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("BORROWER");
+        verify(userRepository, never()).save(any());
+        verify(userCredentialsRepository, never()).save(any());
+        verify(userRoleAssignmentRepository, never()).save(any());
     }
 
     @Test
@@ -84,6 +123,7 @@ class UserServiceTest {
                 .hasMessageContaining("LIB-001");
         verify(userRepository, never()).save(any());
         verify(userCredentialsRepository, never()).save(any());
+        verify(userRoleAssignmentRepository, never()).save(any());
     }
 
     @Test
@@ -98,6 +138,7 @@ class UserServiceTest {
                 .hasMessageContaining("alice");
         verify(userRepository, never()).save(any());
         verify(userCredentialsRepository, never()).save(any());
+        verify(userRoleAssignmentRepository, never()).save(any());
     }
 
     @Test
