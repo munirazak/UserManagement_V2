@@ -34,6 +34,7 @@ public class SecurityConfig {
                         // SUPER_ADMIN for list-users is enforced on IndexShelf.
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/users/admin").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users/{libraryId}").permitAll()
                         .anyRequest().authenticated())

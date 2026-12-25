@@ -16,6 +16,7 @@ import java.util.List;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -61,5 +62,16 @@ class InternalApiKeyFilterTest {
                         .header(InternalApiKeyFilter.HEADER_NAME, KEY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].libraryId").value("LIB-001"));
+    }
+
+    @Test
+    void registerAdmin_rejectsMissingApiKey() throws Exception {
+        mockMvc.perform(post("/api/users/admin")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"libraryId":"LIB-013","name":"Harith Iskandar","email":"harith@example.com",
+                                 "username":"HIskandar","password":"systerGrip","role":"ADMIN"}
+                                """))
+                .andExpect(status().isUnauthorized());
     }
 }
