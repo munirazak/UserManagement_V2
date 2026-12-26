@@ -15,13 +15,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/users/admin")
-public class AdminRegistrationController {
+public class AdminController {
 
-    private static final Logger log = LoggerFactory.getLogger(AdminRegistrationController.class);
+    private static final Logger log = LoggerFactory.getLogger(AdminController.class);
 
     private final AdminRegistrationService adminRegistrationService;
 
-    public AdminRegistrationController(AdminRegistrationService adminRegistrationService) {
+    public AdminController(AdminRegistrationService adminRegistrationService) {
         this.adminRegistrationService = adminRegistrationService;
     }
 
