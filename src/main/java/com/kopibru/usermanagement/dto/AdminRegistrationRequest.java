@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-public class AdminRegistrationRequest {
+public class AdminRegistrationRequest implements StaffRegistrationRequest {
 
     @NotBlank(message = "libraryId is required")
     private String libraryId;

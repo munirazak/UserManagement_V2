@@ -1,6 +1,6 @@
 package com.kopibru.usermanagement.service;
 
-import com.kopibru.usermanagement.dto.AdminRegistrationRequest;
+import com.kopibru.usermanagement.dto.StaffRegistrationRequest;
 import com.kopibru.usermanagement.exception.DuplicateUserException;
 import com.kopibru.usermanagement.exception.ResourceNotFoundException;
 import com.kopibru.usermanagement.model.Role;
@@ -20,9 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class AdminRegistrationService {
+public class StaffRegistrationService {
 
-    private static final Logger log = LoggerFactory.getLogger(AdminRegistrationService.class);
+    private static final Logger log = LoggerFactory.getLogger(StaffRegistrationService.class);
 
     private final UserRepository userRepository;
     private final UserCredentialsRepository userCredentialsRepository;
@@ -30,7 +30,7 @@ public class AdminRegistrationService {
     private final UserRoleAssignmentRepository userRoleAssignmentRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public AdminRegistrationService(UserRepository userRepository,
+    public StaffRegistrationService(UserRepository userRepository,
                                     UserCredentialsRepository userCredentialsRepository,
                                     RoleRepository roleRepository,
                                     UserRoleAssignmentRepository userRoleAssignmentRepository,
@@ -43,10 +43,11 @@ public class AdminRegistrationService {
     }
 
     @Transactional
-    public User register(AdminRegistrationRequest request) {
-        log.info("Registering ADMIN libraryId={} username={}", request.getLibraryId(), request.getUsername());
-        if (!UserRole.ADMIN.name().equals(request.getRole())) {
-            throw new IllegalArgumentException("role must be ADMIN");
+    public User register(StaffRegistrationRequest request, UserRole expectedRole) {
+        log.info("Registering {} libraryId={} username={}",
+                expectedRole, request.getLibraryId(), request.getUsername());
+        if (!expectedRole.name().equals(request.getRole())) {
+            throw new IllegalArgumentException("role must be " + expectedRole.name());
         }
         if (userRepository.existsByLibraryId(request.getLibraryId())) {
             throw new DuplicateUserException(
@@ -57,20 +58,21 @@ public class AdminRegistrationService {
                     "Username '" + request.getUsername() + "' is already taken");
         }
 
-        Role adminRole = roleRepository.findByRoleName(UserRole.ADMIN.name())
+        Role role = roleRepository.findByRoleName(expectedRole.name())
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Role '" + UserRole.ADMIN.name() + "' not found"));
+                        "Role '" + expectedRole.name() + "' not found"));
 
         User user = new User(
-                request.getLibraryId(), request.getName(), request.getEmail(), UserRole.ADMIN);
+                request.getLibraryId(), request.getName(), request.getEmail(), expectedRole);
         User savedUser = userRepository.save(user);
 
         userCredentialsRepository.save(new UserCredentials(
                 savedUser, request.getUsername(), passwordEncoder.encode(request.getPassword())));
         userRoleAssignmentRepository.save(new UserRoleAssignment(
-                new UserRoleId(savedUser.getId(), adminRole.getRoleId())));
+                new UserRoleId(savedUser.getId(), role.getRoleId())));
 
-        log.info("ADMIN registered id={} libraryId={}", savedUser.getId(), savedUser.getLibraryId());
+        log.info("{} registered id={} libraryId={}",
+                expectedRole, savedUser.getId(), savedUser.getLibraryId());
         return savedUser;
     }
 }

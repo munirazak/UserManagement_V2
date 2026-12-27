@@ -2,7 +2,8 @@ package com.kopibru.usermanagement.controller;
 
 import com.kopibru.usermanagement.dto.AdminRegistrationRequest;
 import com.kopibru.usermanagement.model.User;
-import com.kopibru.usermanagement.service.AdminRegistrationService;
+import com.kopibru.usermanagement.model.UserRole;
+import com.kopibru.usermanagement.service.StaffRegistrationService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,10 +20,10 @@ public class AdminController {
 
     private static final Logger log = LoggerFactory.getLogger(AdminController.class);
 
-    private final AdminRegistrationService adminRegistrationService;
+    private final StaffRegistrationService staffRegistrationService;
 
-    public AdminController(AdminRegistrationService adminRegistrationService) {
-        this.adminRegistrationService = adminRegistrationService;
+    public AdminController(StaffRegistrationService staffRegistrationService) {
+        this.staffRegistrationService = staffRegistrationService;
     }
 
     /**
@@ -33,7 +34,7 @@ public class AdminController {
     public ResponseEntity<User> registerAdmin(@Valid @RequestBody AdminRegistrationRequest request) {
         log.info("POST /api/users/admin libraryId={} username={} role={}",
                 request.getLibraryId(), request.getUsername(), request.getRole());
-        User registered = adminRegistrationService.register(request);
+        User registered = staffRegistrationService.register(request, UserRole.ADMIN);
         log.info("ADMIN registered id={} libraryId={}", registered.getId(), registered.getLibraryId());
         return ResponseEntity.status(HttpStatus.CREATED).body(registered);
     }

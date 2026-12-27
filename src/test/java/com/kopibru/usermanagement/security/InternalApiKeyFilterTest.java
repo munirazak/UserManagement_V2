@@ -74,4 +74,15 @@ class InternalApiKeyFilterTest {
                                 """))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void registerLibrarian_rejectsMissingApiKey() throws Exception {
+        mockMvc.perform(post("/api/users/librarian")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"libraryId":"LIB-013","name":"Harith Iskandar","email":"harith@example.com",
+                                 "username":"HIskandar","password":"systerGrip","role":"LIBRARIAN"}
+                                """))
+                .andExpect(status().isUnauthorized());
+    }
 }

@@ -6,7 +6,8 @@ import com.kopibru.usermanagement.exception.GlobalExceptionHandler;
 import com.kopibru.usermanagement.model.User;
 import com.kopibru.usermanagement.model.UserRole;
 import com.kopibru.usermanagement.security.JwtService;
-import com.kopibru.usermanagement.service.AdminRegistrationService;
+import com.kopibru.usermanagement.dto.StaffRegistrationRequest;
+import com.kopibru.usermanagement.service.StaffRegistrationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -35,7 +37,7 @@ class AdminControllerTest {
     private ObjectMapper objectMapper;
 
     @MockBean
-    private AdminRegistrationService adminRegistrationService;
+    private StaffRegistrationService staffRegistrationService;
 
     @MockBean
     private JwtService jwtService;
@@ -46,7 +48,7 @@ class AdminControllerTest {
                 "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "ADMIN");
         User user = new User("LIB-013", "Harith Iskandar", "harith@example.com", UserRole.ADMIN);
         user.setId(13L);
-        when(adminRegistrationService.register(any(AdminRegistrationRequest.class))).thenReturn(user);
+        when(staffRegistrationService.register(any(StaffRegistrationRequest.class), eq(UserRole.ADMIN))).thenReturn(user);
 
         mockMvc.perform(post("/api/users/admin")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -75,7 +77,7 @@ class AdminControllerTest {
     void registerAdmin_returnsConflictWhenDuplicate() throws Exception {
         AdminRegistrationRequest request = new AdminRegistrationRequest(
                 "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "ADMIN");
-        when(adminRegistrationService.register(any(AdminRegistrationRequest.class)))
+        when(staffRegistrationService.register(any(StaffRegistrationRequest.class), eq(UserRole.ADMIN)))
                 .thenThrow(new DuplicateUserException("User with libraryId 'LIB-013' already exists"));
 
         mockMvc.perform(post("/api/users/admin")
@@ -88,7 +90,7 @@ class AdminControllerTest {
     void registerAdmin_returnsBadRequestWhenServiceRejectsRole() throws Exception {
         AdminRegistrationRequest request = new AdminRegistrationRequest(
                 "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "ADMIN");
-        when(adminRegistrationService.register(any(AdminRegistrationRequest.class)))
+        when(staffRegistrationService.register(any(StaffRegistrationRequest.class), eq(UserRole.ADMIN)))
                 .thenThrow(new IllegalArgumentException("role must be ADMIN"));
 
         mockMvc.perform(post("/api/users/admin")
