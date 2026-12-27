@@ -32,8 +32,8 @@ public class AdminController {
      */
     @PostMapping
     public ResponseEntity<User> registerAdmin(@Valid @RequestBody AdminRegistrationRequest request) {
-        log.info("POST /api/users/admin libraryId={} username={} role={}",
-                request.getLibraryId(), request.getUsername(), request.getRole());
+        log.info("POST /api/users/admin username={} role={}",
+                request.getUsername(), request.getRole());
         User registered = staffRegistrationService.register(request, UserRole.ADMIN);
         log.info("ADMIN registered id={} libraryId={}", registered.getId(), registered.getLibraryId());
         return ResponseEntity.status(HttpStatus.CREATED).body(registered);

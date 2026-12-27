@@ -32,8 +32,8 @@ public class LibrarianController {
      */
     @PostMapping
     public ResponseEntity<User> registerLibrarian(@Valid @RequestBody LibrarianRegistrationRequest request) {
-        log.info("POST /api/users/librarian libraryId={} username={} role={}",
-                request.getLibraryId(), request.getUsername(), request.getRole());
+        log.info("POST /api/users/librarian username={} role={}",
+                request.getUsername(), request.getRole());
         User registered = staffRegistrationService.register(request, UserRole.LIBRARIAN);
         log.info("LIBRARIAN registered id={} libraryId={}", registered.getId(), registered.getLibraryId());
         return ResponseEntity.status(HttpStatus.CREATED).body(registered);

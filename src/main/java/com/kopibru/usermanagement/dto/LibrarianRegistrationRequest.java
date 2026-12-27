@@ -7,9 +7,6 @@ import jakarta.validation.constraints.Size;
 
 public class LibrarianRegistrationRequest implements StaffRegistrationRequest {
 
-    @NotBlank(message = "libraryId is required")
-    private String libraryId;
-
     @NotBlank(message = "name is required")
     private String name;
 
@@ -32,22 +29,13 @@ public class LibrarianRegistrationRequest implements StaffRegistrationRequest {
     public LibrarianRegistrationRequest() {
     }
 
-    public LibrarianRegistrationRequest(String libraryId, String name, String email,
+    public LibrarianRegistrationRequest(String name, String email,
                                         String username, String password, String role) {
-        this.libraryId = libraryId;
         this.name = name;
         this.email = email;
         this.username = username;
         this.password = password;
         this.role = role;
-    }
-
-    public String getLibraryId() {
-        return libraryId;
-    }
-
-    public void setLibraryId(String libraryId) {
-        this.libraryId = libraryId;
     }
 
     public String getName() {

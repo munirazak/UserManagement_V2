@@ -32,7 +32,7 @@ public class UserController {
     @PostMapping
     public ResponseEntity<User> registerUser(
             @Valid @RequestBody UserRegistrationRequest request) {
-        log.info("POST /api/users libraryId={} username={}", request.getLibraryId(), request.getUsername());
+        log.info("POST /api/users username={}", request.getUsername());
         User registered = userService.register(request);
         log.info("User registered id={} libraryId={}", registered.getId(), registered.getLibraryId());
         return ResponseEntity.status(HttpStatus.CREATED).body(registered);

@@ -45,7 +45,7 @@ class LibrarianControllerTest {
     @Test
     void registerLibrarian_returnsCreated() throws Exception {
         LibrarianRegistrationRequest request = new LibrarianRegistrationRequest(
-                "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "LIBRARIAN");
+                "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "LIBRARIAN");
         User user = new User("LIB-013", "Harith Iskandar", "harith@example.com", UserRole.LIBRARIAN);
         user.setId(13L);
         when(staffRegistrationService.register(any(StaffRegistrationRequest.class), eq(UserRole.LIBRARIAN))).thenReturn(user);
@@ -62,7 +62,7 @@ class LibrarianControllerTest {
     @Test
     void registerLibrarian_returnsBadRequestWhenRoleIsNotLibrarian() throws Exception {
         String body = """
-                {"libraryId":"LIB-013","name":"Harith Iskandar","email":"harith@example.com",
+                {"name":"Harith Iskandar","email":"harith@example.com",
                  "username":"HIskandar","password":"systerGrip","role":"ADMIN"}
                 """;
 
@@ -76,7 +76,7 @@ class LibrarianControllerTest {
     @Test
     void registerLibrarian_returnsConflictWhenDuplicate() throws Exception {
         LibrarianRegistrationRequest request = new LibrarianRegistrationRequest(
-                "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "LIBRARIAN");
+                "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "LIBRARIAN");
         when(staffRegistrationService.register(any(StaffRegistrationRequest.class), eq(UserRole.LIBRARIAN)))
                 .thenThrow(new DuplicateUserException("User with libraryId 'LIB-013' already exists"));
 
@@ -89,7 +89,7 @@ class LibrarianControllerTest {
     @Test
     void registerLibrarian_returnsBadRequestWhenServiceRejectsRole() throws Exception {
         LibrarianRegistrationRequest request = new LibrarianRegistrationRequest(
-                "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "LIBRARIAN");
+                "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "LIBRARIAN");
         when(staffRegistrationService.register(any(StaffRegistrationRequest.class), eq(UserRole.LIBRARIAN)))
                 .thenThrow(new IllegalArgumentException("role must be LIBRARIAN"));
 

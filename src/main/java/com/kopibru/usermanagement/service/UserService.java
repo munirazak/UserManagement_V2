@@ -31,26 +31,25 @@ public class UserService {
     private final RoleRepository roleRepository;
     private final UserRoleAssignmentRepository userRoleAssignmentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final LibraryIdGenerator libraryIdGenerator;
 
     public UserService(UserRepository userRepository,
                            UserCredentialsRepository userCredentialsRepository,
                            RoleRepository roleRepository,
                            UserRoleAssignmentRepository userRoleAssignmentRepository,
-                           PasswordEncoder passwordEncoder) {
+                           PasswordEncoder passwordEncoder,
+                           LibraryIdGenerator libraryIdGenerator) {
         this.userRepository = userRepository;
         this.userCredentialsRepository = userCredentialsRepository;
         this.roleRepository = roleRepository;
         this.userRoleAssignmentRepository = userRoleAssignmentRepository;
         this.passwordEncoder = passwordEncoder;
+        this.libraryIdGenerator = libraryIdGenerator;
     }
 
     @Transactional
     public User register(UserRegistrationRequest request) {
-        log.info("Registering user libraryId={} username={}", request.getLibraryId(), request.getUsername());
-        if (userRepository.existsByLibraryId(request.getLibraryId())) {
-            throw new DuplicateUserException(
-                    "User with libraryId '" + request.getLibraryId() + "' already exists");
-        }
+        log.info("Registering user username={}", request.getUsername());
         if (userCredentialsRepository.existsByUsername(request.getUsername())) {
             throw new DuplicateUserException(
                     "Username '" + request.getUsername() + "' is already taken");
@@ -60,8 +59,9 @@ public class UserService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Role '" + UserRole.BORROWER.name() + "' not found"));
 
+        String libraryId = libraryIdGenerator.nextLibraryId();
         User user = new User(
-                request.getLibraryId(), request.getName(), request.getEmail(), UserRole.BORROWER);
+                libraryId, request.getName(), request.getEmail(), UserRole.BORROWER);
         User savedUser = userRepository.save(user);
 
         String hashedPassword = passwordEncoder.encode(request.getPassword());

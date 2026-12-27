@@ -29,29 +29,27 @@ public class StaffRegistrationService {
     private final RoleRepository roleRepository;
     private final UserRoleAssignmentRepository userRoleAssignmentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final LibraryIdGenerator libraryIdGenerator;
 
     public StaffRegistrationService(UserRepository userRepository,
                                     UserCredentialsRepository userCredentialsRepository,
                                     RoleRepository roleRepository,
                                     UserRoleAssignmentRepository userRoleAssignmentRepository,
-                                    PasswordEncoder passwordEncoder) {
+                                    PasswordEncoder passwordEncoder,
+                                    LibraryIdGenerator libraryIdGenerator) {
         this.userRepository = userRepository;
         this.userCredentialsRepository = userCredentialsRepository;
         this.roleRepository = roleRepository;
         this.userRoleAssignmentRepository = userRoleAssignmentRepository;
         this.passwordEncoder = passwordEncoder;
+        this.libraryIdGenerator = libraryIdGenerator;
     }
 
     @Transactional
     public User register(StaffRegistrationRequest request, UserRole expectedRole) {
-        log.info("Registering {} libraryId={} username={}",
-                expectedRole, request.getLibraryId(), request.getUsername());
+        log.info("Registering {} username={}", expectedRole, request.getUsername());
         if (!expectedRole.name().equals(request.getRole())) {
             throw new IllegalArgumentException("role must be " + expectedRole.name());
-        }
-        if (userRepository.existsByLibraryId(request.getLibraryId())) {
-            throw new DuplicateUserException(
-                    "User with libraryId '" + request.getLibraryId() + "' already exists");
         }
         if (userCredentialsRepository.existsByUsername(request.getUsername())) {
             throw new DuplicateUserException(
@@ -62,8 +60,9 @@ public class StaffRegistrationService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Role '" + expectedRole.name() + "' not found"));
 
+        String libraryId = libraryIdGenerator.nextLibraryId();
         User user = new User(
-                request.getLibraryId(), request.getName(), request.getEmail(), expectedRole);
+                libraryId, request.getName(), request.getEmail(), expectedRole);
         User savedUser = userRepository.save(user);
 
         userCredentialsRepository.save(new UserCredentials(

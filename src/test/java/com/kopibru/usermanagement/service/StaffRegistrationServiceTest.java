@@ -46,6 +46,8 @@ class StaffRegistrationServiceTest {
     private UserRoleAssignmentRepository userRoleAssignmentRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private LibraryIdGenerator libraryIdGenerator;
 
     @InjectMocks
     private StaffRegistrationService staffRegistrationService;
@@ -57,12 +59,12 @@ class StaffRegistrationServiceTest {
         Role role = new Role();
         role.setRoleId(expectedRole == UserRole.ADMIN ? 2L : 3L);
         role.setRoleName(expectedRole.name());
-        User savedUser = new User("LIB-013", "Harith Iskandar", "harith@example.com", expectedRole);
+        User savedUser = new User("LIB-000014", "Harith Iskandar", "harith@example.com", expectedRole);
         savedUser.setId(13L);
 
-        when(userRepository.existsByLibraryId("LIB-013")).thenReturn(false);
         when(userCredentialsRepository.existsByUsername("HIskandar")).thenReturn(false);
         when(roleRepository.findByRoleName(expectedRole.name())).thenReturn(Optional.of(role));
+        when(libraryIdGenerator.nextLibraryId()).thenReturn("LIB-000014");
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
         when(passwordEncoder.encode("systerGrip")).thenReturn("hashed-password");
         when(userCredentialsRepository.save(any(UserCredentials.class)))
@@ -73,8 +75,10 @@ class StaffRegistrationServiceTest {
         User result = staffRegistrationService.register(request, expectedRole);
 
         assertThat(result.getRole()).isEqualTo(expectedRole);
+        assertThat(result.getLibraryId()).isEqualTo("LIB-000014");
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
+        assertThat(userCaptor.getValue().getLibraryId()).isEqualTo("LIB-000014");
         assertThat(userCaptor.getValue().getRole()).isEqualTo(expectedRole);
 
         ArgumentCaptor<UserCredentials> credentialsCaptor = ArgumentCaptor.forClass(UserCredentials.class);
@@ -95,23 +99,11 @@ class StaffRegistrationServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("ADMIN");
         verify(userRepository, never()).save(any());
-    }
-
-    @Test
-    void register_throwsWhenLibraryIdExists() {
-        when(userRepository.existsByLibraryId("LIB-013")).thenReturn(true);
-
-        assertThatThrownBy(() -> staffRegistrationService.register(
-                request(UserRole.ADMIN, "ADMIN"), UserRole.ADMIN))
-                .isInstanceOf(DuplicateUserException.class)
-                .hasMessageContaining("LIB-013");
-        verify(userRepository, never()).save(any());
-        verify(userRoleAssignmentRepository, never()).save(any());
+        verify(libraryIdGenerator, never()).nextLibraryId();
     }
 
     @Test
     void register_throwsWhenUsernameExists() {
-        when(userRepository.existsByLibraryId("LIB-013")).thenReturn(false);
         when(userCredentialsRepository.existsByUsername("HIskandar")).thenReturn(true);
 
         assertThatThrownBy(() -> staffRegistrationService.register(
@@ -119,11 +111,11 @@ class StaffRegistrationServiceTest {
                 .isInstanceOf(DuplicateUserException.class)
                 .hasMessageContaining("HIskandar");
         verify(userRepository, never()).save(any());
+        verify(libraryIdGenerator, never()).nextLibraryId();
     }
 
     @Test
     void register_throwsWhenExpectedRoleMissing() {
-        when(userRepository.existsByLibraryId("LIB-013")).thenReturn(false);
         when(userCredentialsRepository.existsByUsername("HIskandar")).thenReturn(false);
         when(roleRepository.findByRoleName(UserRole.LIBRARIAN.name())).thenReturn(Optional.empty());
 
@@ -132,14 +124,15 @@ class StaffRegistrationServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("LIBRARIAN");
         verify(userRepository, never()).save(any());
+        verify(libraryIdGenerator, never()).nextLibraryId();
     }
 
     private StaffRegistrationRequest request(UserRole expectedRole, String role) {
         if (expectedRole == UserRole.ADMIN) {
             return new AdminRegistrationRequest(
-                    "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", role);
+                    "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", role);
         }
         return new LibrarianRegistrationRequest(
-                "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", role);
+                "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", role);
     }
 }

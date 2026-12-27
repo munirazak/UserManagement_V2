@@ -5,8 +5,6 @@ package com.kopibru.usermanagement.dto;
  */
 public interface StaffRegistrationRequest {
 
-    String getLibraryId();
-
     String getName();
 
     String getEmail();
