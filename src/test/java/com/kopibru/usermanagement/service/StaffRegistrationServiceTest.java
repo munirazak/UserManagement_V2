@@ -1,6 +1,8 @@
 package com.kopibru.usermanagement.service;
 
 import com.kopibru.usermanagement.dto.AdminRegistrationRequest;
+import com.kopibru.usermanagement.dto.LibrarianRegistrationRequest;
+import com.kopibru.usermanagement.dto.StaffRegistrationRequest;
 import com.kopibru.usermanagement.exception.DuplicateUserException;
 import com.kopibru.usermanagement.exception.ResourceNotFoundException;
 import com.kopibru.usermanagement.model.Role;
@@ -14,6 +16,8 @@ import com.kopibru.usermanagement.repository.UserRepository;
 import com.kopibru.usermanagement.repository.UserRoleAssignmentRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -30,7 +34,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class AdminRegistrationServiceTest {
+class StaffRegistrationServiceTest {
 
     @Mock
     private UserRepository userRepository;
@@ -44,20 +48,21 @@ class AdminRegistrationServiceTest {
     private PasswordEncoder passwordEncoder;
 
     @InjectMocks
-    private AdminRegistrationService adminRegistrationService;
+    private StaffRegistrationService staffRegistrationService;
 
-    @Test
-    void register_savesAdminCredentialsAndUserRole() {
-        AdminRegistrationRequest request = request("ADMIN");
-        Role adminRole = new Role();
-        adminRole.setRoleId(2L);
-        adminRole.setRoleName(UserRole.ADMIN.name());
-        User savedUser = new User("LIB-013", "Harith Iskandar", "harith@example.com", UserRole.ADMIN);
+    @ParameterizedTest
+    @EnumSource(value = UserRole.class, names = {"ADMIN", "LIBRARIAN"})
+    void register_savesStaffCredentialsAndUserRole(UserRole expectedRole) {
+        StaffRegistrationRequest request = request(expectedRole, expectedRole.name());
+        Role role = new Role();
+        role.setRoleId(expectedRole == UserRole.ADMIN ? 2L : 3L);
+        role.setRoleName(expectedRole.name());
+        User savedUser = new User("LIB-013", "Harith Iskandar", "harith@example.com", expectedRole);
         savedUser.setId(13L);
 
         when(userRepository.existsByLibraryId("LIB-013")).thenReturn(false);
         when(userCredentialsRepository.existsByUsername("HIskandar")).thenReturn(false);
-        when(roleRepository.findByRoleName(UserRole.ADMIN.name())).thenReturn(Optional.of(adminRole));
+        when(roleRepository.findByRoleName(expectedRole.name())).thenReturn(Optional.of(role));
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
         when(passwordEncoder.encode("systerGrip")).thenReturn("hashed-password");
         when(userCredentialsRepository.save(any(UserCredentials.class)))
@@ -65,12 +70,12 @@ class AdminRegistrationServiceTest {
         when(userRoleAssignmentRepository.save(any(UserRoleAssignment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        User result = adminRegistrationService.register(request);
+        User result = staffRegistrationService.register(request, expectedRole);
 
-        assertThat(result.getRole()).isEqualTo(UserRole.ADMIN);
+        assertThat(result.getRole()).isEqualTo(expectedRole);
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
-        assertThat(userCaptor.getValue().getRole()).isEqualTo(UserRole.ADMIN);
+        assertThat(userCaptor.getValue().getRole()).isEqualTo(expectedRole);
 
         ArgumentCaptor<UserCredentials> credentialsCaptor = ArgumentCaptor.forClass(UserCredentials.class);
         verify(userCredentialsRepository).save(credentialsCaptor.capture());
@@ -80,12 +85,13 @@ class AdminRegistrationServiceTest {
         ArgumentCaptor<UserRoleAssignment> userRoleCaptor = ArgumentCaptor.forClass(UserRoleAssignment.class);
         verify(userRoleAssignmentRepository).save(userRoleCaptor.capture());
         assertThat(userRoleCaptor.getValue().getId().getUserId()).isEqualTo(13L);
-        assertThat(userRoleCaptor.getValue().getId().getRoleId()).isEqualTo(2L);
+        assertThat(userRoleCaptor.getValue().getId().getRoleId()).isEqualTo(role.getRoleId());
     }
 
     @Test
-    void register_rejectsNonAdminRole() {
-        assertThatThrownBy(() -> adminRegistrationService.register(request("LIBRARIAN")))
+    void register_rejectsRoleThatDoesNotMatchExpectedRole() {
+        assertThatThrownBy(() -> staffRegistrationService.register(
+                request(UserRole.ADMIN, "LIBRARIAN"), UserRole.ADMIN))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("ADMIN");
         verify(userRepository, never()).save(any());
@@ -95,7 +101,8 @@ class AdminRegistrationServiceTest {
     void register_throwsWhenLibraryIdExists() {
         when(userRepository.existsByLibraryId("LIB-013")).thenReturn(true);
 
-        assertThatThrownBy(() -> adminRegistrationService.register(request("ADMIN")))
+        assertThatThrownBy(() -> staffRegistrationService.register(
+                request(UserRole.ADMIN, "ADMIN"), UserRole.ADMIN))
                 .isInstanceOf(DuplicateUserException.class)
                 .hasMessageContaining("LIB-013");
         verify(userRepository, never()).save(any());
@@ -107,26 +114,32 @@ class AdminRegistrationServiceTest {
         when(userRepository.existsByLibraryId("LIB-013")).thenReturn(false);
         when(userCredentialsRepository.existsByUsername("HIskandar")).thenReturn(true);
 
-        assertThatThrownBy(() -> adminRegistrationService.register(request("ADMIN")))
+        assertThatThrownBy(() -> staffRegistrationService.register(
+                request(UserRole.LIBRARIAN, "LIBRARIAN"), UserRole.LIBRARIAN))
                 .isInstanceOf(DuplicateUserException.class)
                 .hasMessageContaining("HIskandar");
         verify(userRepository, never()).save(any());
     }
 
     @Test
-    void register_throwsWhenAdminRoleMissing() {
+    void register_throwsWhenExpectedRoleMissing() {
         when(userRepository.existsByLibraryId("LIB-013")).thenReturn(false);
         when(userCredentialsRepository.existsByUsername("HIskandar")).thenReturn(false);
-        when(roleRepository.findByRoleName(UserRole.ADMIN.name())).thenReturn(Optional.empty());
+        when(roleRepository.findByRoleName(UserRole.LIBRARIAN.name())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> adminRegistrationService.register(request("ADMIN")))
+        assertThatThrownBy(() -> staffRegistrationService.register(
+                request(UserRole.LIBRARIAN, "LIBRARIAN"), UserRole.LIBRARIAN))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("ADMIN");
+                .hasMessageContaining("LIBRARIAN");
         verify(userRepository, never()).save(any());
     }
 
-    private AdminRegistrationRequest request(String role) {
-        return new AdminRegistrationRequest(
+    private StaffRegistrationRequest request(UserRole expectedRole, String role) {
+        if (expectedRole == UserRole.ADMIN) {
+            return new AdminRegistrationRequest(
+                    "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", role);
+        }
+        return new LibrarianRegistrationRequest(
                 "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", role);
     }
 }
