@@ -45,7 +45,7 @@ class AdminControllerTest {
     @Test
     void registerAdmin_returnsCreated() throws Exception {
         AdminRegistrationRequest request = new AdminRegistrationRequest(
-                "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "ADMIN");
+                "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "ADMIN");
         User user = new User("LIB-013", "Harith Iskandar", "harith@example.com", UserRole.ADMIN);
         user.setId(13L);
         when(staffRegistrationService.register(any(StaffRegistrationRequest.class), eq(UserRole.ADMIN))).thenReturn(user);
@@ -62,7 +62,7 @@ class AdminControllerTest {
     @Test
     void registerAdmin_returnsBadRequestWhenRoleIsNotAdmin() throws Exception {
         String body = """
-                {"libraryId":"LIB-013","name":"Harith Iskandar","email":"harith@example.com",
+                {"name":"Harith Iskandar","email":"harith@example.com",
                  "username":"HIskandar","password":"systerGrip","role":"LIBRARIAN"}
                 """;
 
@@ -76,7 +76,7 @@ class AdminControllerTest {
     @Test
     void registerAdmin_returnsConflictWhenDuplicate() throws Exception {
         AdminRegistrationRequest request = new AdminRegistrationRequest(
-                "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "ADMIN");
+                "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "ADMIN");
         when(staffRegistrationService.register(any(StaffRegistrationRequest.class), eq(UserRole.ADMIN)))
                 .thenThrow(new DuplicateUserException("User with libraryId 'LIB-013' already exists"));
 
@@ -89,7 +89,7 @@ class AdminControllerTest {
     @Test
     void registerAdmin_returnsBadRequestWhenServiceRejectsRole() throws Exception {
         AdminRegistrationRequest request = new AdminRegistrationRequest(
-                "LIB-013", "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "ADMIN");
+                "Harith Iskandar", "harith@example.com", "HIskandar", "systerGrip", "ADMIN");
         when(staffRegistrationService.register(any(StaffRegistrationRequest.class), eq(UserRole.ADMIN)))
                 .thenThrow(new IllegalArgumentException("role must be ADMIN"));
 

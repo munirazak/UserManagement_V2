@@ -46,7 +46,7 @@ class UserControllerTest {
     @Test
     void registerUser_returnsCreated() throws Exception {
         UserRegistrationRequest request = new UserRegistrationRequest(
-                "LIB-001", "Alice", "alice@example.com", "alice", "password123");
+                "Alice", "alice@example.com", "alice", "password123");
         User user = new User("LIB-001", "Alice", "alice@example.com");
         user.setId(1L);
         when(userService.register(any(UserRegistrationRequest.class))).thenReturn(user);
@@ -63,7 +63,7 @@ class UserControllerTest {
     @Test
     void registerUser_returnsBadRequestWhenInvalid() throws Exception {
         String body = """
-                {"libraryId":"","name":"Alice","email":"bad-email","username":"ab","password":"short"}
+                {"name":"Alice","email":"bad-email","username":"ab","password":"short"}
                 """;
 
         mockMvc.perform(post("/api/users")
@@ -76,7 +76,7 @@ class UserControllerTest {
     @Test
     void registerUser_returnsConflictWhenDuplicate() throws Exception {
         UserRegistrationRequest request = new UserRegistrationRequest(
-                "LIB-001", "Alice", "alice@example.com", "alice", "password123");
+                "Alice", "alice@example.com", "alice", "password123");
         when(userService.register(any(UserRegistrationRequest.class)))
                 .thenThrow(new DuplicateUserException("already exists"));
 

@@ -69,7 +69,7 @@ class InternalApiKeyFilterTest {
         mockMvc.perform(post("/api/users/admin")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
-                                {"libraryId":"LIB-013","name":"Harith Iskandar","email":"harith@example.com",
+                                {"name":"Harith Iskandar","email":"harith@example.com",
                                  "username":"HIskandar","password":"systerGrip","role":"ADMIN"}
                                 """))
                 .andExpect(status().isUnauthorized());
@@ -80,7 +80,7 @@ class InternalApiKeyFilterTest {
         mockMvc.perform(post("/api/users/librarian")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
-                                {"libraryId":"LIB-013","name":"Harith Iskandar","email":"harith@example.com",
+                                {"name":"Harith Iskandar","email":"harith@example.com",
                                  "username":"HIskandar","password":"systerGrip","role":"LIBRARIAN"}
                                 """))
                 .andExpect(status().isUnauthorized());

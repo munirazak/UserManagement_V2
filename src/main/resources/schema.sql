@@ -15,6 +15,9 @@ CREATE TABLE IF NOT EXISTS users (
     role       VARCHAR(50) NOT NULL DEFAULT 'BORROWER'
 );
 
+-- Concurrent registrations take the next value from this sequence.
+CREATE SEQUENCE IF NOT EXISTS library_id_seq START WITH 1 INCREMENT BY 1;
+
 CREATE TABLE IF NOT EXISTS user_credentials (
     id          BIGSERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL UNIQUE REFERENCES users (id) ON DELETE CASCADE,

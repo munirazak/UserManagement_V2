@@ -145,6 +145,7 @@ public class SchemaBootstrap implements ApplicationListener<ApplicationEnvironme
             migrateRenameCredentialUserColumn(conn, stmt);
             migrateCredentialsFkToUserId(conn, stmt);
             migrateEnsureUserRole(conn, stmt);
+            migrateLibraryIdSequence(conn, stmt);
         }
     }
 
@@ -159,6 +160,36 @@ public class SchemaBootstrap implements ApplicationListener<ApplicationEnvironme
         if (tableExists(conn, "borrower_credentials") && !tableExists(conn, "user_credentials")) {
             stmt.execute("ALTER TABLE borrower_credentials RENAME TO user_credentials");
         }
+    }
+
+    /**
+     * Keep library_id_seq ahead of existing LIB- numbers so a new registration
+     * cannot reuse an id that was entered by hand.
+     */
+    private void migrateLibraryIdSequence(Connection conn, Statement stmt) throws Exception {
+        if (!tableExists(conn, "users")) {
+            return;
+        }
+        stmt.execute("CREATE SEQUENCE IF NOT EXISTS library_id_seq START WITH 1 INCREMENT BY 1");
+        long maxExisting = 0L;
+        try (ResultSet rs = stmt.executeQuery("""
+                SELECT COALESCE(MAX(CAST(SUBSTRING(library_id FROM 5) AS BIGINT)), 0)
+                FROM users
+                WHERE library_id ~ '^LIB-[0-9]+$'
+                """)) {
+            if (rs.next()) {
+                maxExisting = rs.getLong(1);
+            }
+        }
+        if (maxExisting <= 0L) {
+            return;
+        }
+        stmt.execute("""
+                SELECT setval(
+                    'library_id_seq',
+                    GREATEST((SELECT last_value FROM library_id_seq), %d),
+                    true)
+                """.formatted(maxExisting));
     }
 
     /**
